@@ -10,6 +10,9 @@ import { createFabricLamp } from './fabric-lamp.js';
 import { createCroquetSet } from './croquet-set.js';
 import { createFoldedTextile } from './folded-textile.js';
 import { createAlarmClock } from './alarm-clock.js';
+import { createTerrarium } from './terrarium.js';
+import { createCeramicFrog } from './ceramic-frog.js';
+import { createMossStones } from './moss-stones.js';
 
 /**
  * Accessory types. A type is a factory (spec) => { group, ready?, tick?(t, dt) }:
@@ -30,6 +33,9 @@ export const ACCESSORY_TYPES = {
   'croquet-set': createCroquetSet,
   'folded-textile': createFoldedTextile,
   'alarm-clock': createAlarmClock,
+  terrarium: createTerrarium,
+  'ceramic-frog': createCeramicFrog,
+  'moss-stones': createMossStones,
 };
 
 const DEG = Math.PI / 180;
