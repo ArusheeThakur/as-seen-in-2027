@@ -1,0 +1,30 @@
+:root {
+  --backdrop: #d9b8ad;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--backdrop);
+}
+
+#stage {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+  touch-action: none;
+}
+
+#stage:active {
+  cursor: grabbing;
+}
+
+#veil {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop);
+  pointer-events: none;
+}
