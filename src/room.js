@@ -18,6 +18,7 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
     uOpacity: { value: 0 },
     uScreenAspect: { value: 1 },
     uImageAspect: { value: imageAspect },
+    uCropY: { value: 0 }, // bottom of the visible slice of the image (wide screens)
   };
   const backdrop = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -43,12 +44,13 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
         uniform float uOpacity;
         uniform float uScreenAspect;
         uniform float uImageAspect;
+        uniform float uCropY;
         varying vec2 vUv;
         void main() {
-          // object-fit: cover. On wide screens the crop comes off the top,
-          // so the floor (and the stand's feet) always stay in view.
+          // object-fit: cover. On wide screens the vertical crop slides so the
+          // floor line sits where it does on a standard screen (see cropFor()).
           vec2 uv = vUv;
-          if (uScreenAspect > uImageAspect) uv.y = uv.y * (uImageAspect / uScreenAspect);
+          if (uScreenAspect > uImageAspect) uv.y = uCropY + uv.y * (uImageAspect / uScreenAspect);
           else uv.x = 0.5 + (uv.x - 0.5) * (uScreenAspect / uImageAspect);
           gl_FragColor = vec4(texture2D(uMap, uv).rgb, uOpacity);
           #include <colorspace_fragment>
@@ -78,50 +80,46 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
   Object.values(LINEUP).forEach((c) => c.room && imageFor(c.room));
 
   /** NDC y of the image's floor line for the current screen aspect (cover-fit). */
+  const FLOOR_V = 1 - IMAGE_FLOOR_LINE; // floor line in image uv (bottom = 0)
+
+  /** Vertical crop for wide screens: keep the floor line at its natural height. */
+  function cropFor(aspect) {
+    if (aspect <= imageAspect) return { k: 1, o: 0 };
+    const k = imageAspect / aspect; // visible fraction of the image height
+    const o = THREE.MathUtils.clamp(FLOOR_V - FLOOR_V * k, 0, 1 - k);
+    return { k, o };
+  }
+
+  /** NDC y of the image's floor line for the current screen aspect. */
   function floorLineNdc(aspect) {
-    const v = 1 - IMAGE_FLOOR_LINE; // uv space, bottom = 0
-    const screenV = aspect > imageAspect ? v / (imageAspect / aspect) : v; // matches the shader's crop
-    return 2 * screenV - 1;
+    const { k, o } = cropFor(aspect);
+    return 2 * ((FLOOR_V - o) / k) - 1;
   }
 
   function setAspect(aspect) {
     uniforms.uScreenAspect.value = aspect;
+    uniforms.uCropY.value = cropFor(aspect).o;
   }
 
-  // ---------- lighting tint ----------
-  // Each light keeps its base colour and moves part of the way to the channel tint.
-  const tintable = [
-    { color: lights.hemi.color, amount: 0.45 },
-    { color: lights.hemi.groundColor, amount: 0.35 },
-    { color: lights.key.color, amount: 0.25 },
-    { color: lights.softbox.color, amount: 0.2 },
-    { color: lights.fill.color, amount: 0.5 },
-    { color: lights.rim.color, amount: 0.6 },
-  ].map((t) => ({ ...t, base: t.color.clone() }));
-
-  // ---------- per-channel prop colours ----------
-  function lookFor(ch) {
-    const c = LINEUP[ch];
-    const card = new THREE.Color(c.card);
-    const hsl = card.getHSL({});
-    const tone = (l, s = hsl.s) => new THREE.Color().setHSL(hsl.h, Math.min(s, 0.75), l);
-    return {
-      books: (c.books ?? [tone(0.3), tone(0.55), '#efe6d2', tone(0.42, hsl.s * 0.6), tone(0.68)]).map(
-        (b) => new THREE.Color(b),
-      ),
-      shade: new THREE.Color(c.lamp ?? new THREE.Color('#f4ead8').lerp(card, 0.12)),
-      light: new THREE.Color(c.light ?? c.card),
-    };
-  }
+  // ---------- channel lighting ----------
+  // Ambient and rim lights take the channel's colours; key and fill stay mostly
+  // neutral (a touch of ambient) so the product colours still read true.
+  const keyBase = lights.key.color.clone();
+  const fillBase = lights.fill.color.clone();
+  const softBase = lights.softbox.color.clone();
 
   let tweens = [];
   function apply(ch, { instant = false } = {}) {
     tweens.forEach((t) => t.kill());
     tweens = [];
     const c = LINEUP[ch];
-    const look = lookFor(ch);
+    const acc = c.accessories;
     const dur = instant ? 0 : 1;
     const to = (target, vars) => tweens.push(gsap.to(target, { duration: dur, ease: 'power2.inOut', ...vars }));
+    const toColor = (color, value) => {
+      const t = new THREE.Color(value);
+      to(color, { r: t.r, g: t.g, b: t.b });
+    };
 
     // Backdrop image crossfades in/out under cover of the static burst.
     if (c.room) {
@@ -142,19 +140,22 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
     to(cur, { r: bg.r, g: bg.g, b: bg.b, duration: instant ? 0 : 1.1, onUpdate: () => studio.setBackdrop(cur) });
     if (instant) studio.setBackdrop(bg);
 
-    tintable.forEach((t) => {
-      const target = t.base.clone().lerp(look.light, t.amount);
-      to(t.color, { r: target.r, g: target.g, b: target.b });
-    });
+    const ambient = new THREE.Color(c.ambient);
+    const rim = new THREE.Color(c.rim);
+    toColor(lights.hemi.color, ambient);
+    toColor(lights.hemi.groundColor, ambient.clone().multiplyScalar(0.45));
+    toColor(lights.key.color, keyBase.clone().lerp(ambient, 0.12));
+    toColor(lights.softbox.color, softBase.clone().lerp(ambient, 0.1));
+    toColor(lights.fill.color, fillBase.clone().lerp(ambient, 0.35));
+    lights.rims.forEach((r) => toColor(r.color, rim));
 
-    stand.materials.books.forEach((m, i) => {
-      const target = look.books[i % look.books.length];
-      to(m.color, { r: target.r, g: target.g, b: target.b });
-    });
-    const s = look.shade;
-    to(stand.materials.shade.color, { r: s.r, g: s.g, b: s.b });
-    const glow = new THREE.Color('#ffd6a0').lerp(look.light, 0.2);
-    to(stand.lampLight.color, { r: glow.r, g: glow.g, b: glow.b });
+    // Accessories.
+    stand.materials.books.forEach((m, i) => toColor(m.color, acc.books[i % acc.books.length]));
+    toColor(stand.materials.shade.color, acc.lampShade);
+    toColor(stand.materials.shade.emissive, acc.lampGlow);
+    toColor(stand.lampLight.color, acc.lampGlow);
+    toColor(stand.materials.glow.color, acc.lampGlow);
+    toColor(stand.materials.vase.color, acc.vase);
   }
 
   return { apply, floorLineNdc, setAspect };

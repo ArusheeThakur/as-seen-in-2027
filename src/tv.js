@@ -317,6 +317,7 @@ export function createTV() {
   const collar = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.04, 48), brushed));
   antennaBase.add(collar);
 
+  const antennaTips = [];
   function makeRod(tilt, lean) {
     const rod = new THREE.Group();
     const segments = [
@@ -337,6 +338,7 @@ export function createTV() {
     const tip = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 12), chrome));
     tip.position.y = y + 0.02;
     rod.add(tip);
+    antennaTips.push(tip);
     rod.position.y = 0.08;
     rod.rotation.set(lean, 0, tilt);
     antennaBase.add(rod);
@@ -389,6 +391,7 @@ export function createTV() {
     group: tv,
     screen,
     glass,
+    antennaTips, // used to keep the antennas in frame
     // The glass is cut larger than the bezel opening; this maps picture UVs to the visible part.
     screenUvScale: new THREE.Vector2((SCREEN.w + 2 * TUCK) / SCREEN.w, (SCREEN.h + 2 * TUCK) / SCREEN.h),
     feet: footprints,

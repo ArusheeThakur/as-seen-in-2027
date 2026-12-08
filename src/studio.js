@@ -81,8 +81,13 @@ export function createStudio(scene, color) {
    * surface at height y (the floor, or the top of the stand).
    */
   function addContactShadows({ feet, pool, y = 0, poolOpacity = 0.32, footSize = 0.55, footOpacity = 0.75 }) {
-    blob(0, 0, pool.w, pool.d, poolOpacity, y + 0.002);
-    feet.forEach((f) => blob(f.x, f.z, footSize, footSize, footOpacity, y + 0.003));
+    if (pool) blob(0, 0, pool.w, pool.d, poolOpacity, y + 0.002);
+    feet.forEach((f) => {
+      const size = f.size ?? footSize;
+      // A soft spread plus a tight, dark core right where it touches.
+      blob(f.x, f.z, size, size, footOpacity, y + 0.003);
+      blob(f.x, f.z, size * 0.42, size * 0.42, Math.min(1, footOpacity * 1.15), y + 0.004);
+    });
   }
 
   scene.add(group);

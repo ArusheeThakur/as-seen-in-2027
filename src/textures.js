@@ -171,3 +171,100 @@ export function nameplateTexture(text) {
   tex.anisotropy = 8;
   return tex;
 }
+
+/**
+ * Rich walnut veneer with grain running along U (for long horizontal panels):
+ * deep chocolate base, amber figure, dark pore streaks, plus a matching
+ * roughness map (open pores are rougher than the oiled surface).
+ */
+export function walnutTextures() {
+  const W = 2048;
+  const H = 512;
+  const [c, g] = canvas(W, H);
+  const [r, rg] = canvas(W, H);
+  const rand = seeded(23);
+
+  const base = g.createLinearGradient(0, 0, 0, H);
+  base.addColorStop(0, '#4a2616');
+  base.addColorStop(0.35, '#5a301b');
+  base.addColorStop(0.6, '#43210f');
+  base.addColorStop(1, '#552c18');
+  g.fillStyle = base;
+  g.fillRect(0, 0, W, H);
+  rg.fillStyle = 'rgb(118,118,118)'; // ~0.46 roughness for the oiled surface
+  rg.fillRect(0, 0, W, H);
+
+  // Broad amber figure (cathedral-ish bands that wander along the length).
+  for (let i = 0; i < 26; i++) {
+    const y0 = rand() * H;
+    const amp = 10 + rand() * 40;
+    const freq = 0.0015 + rand() * 0.003;
+    const ph = rand() * 10;
+    g.strokeStyle = rand() > 0.45 ? `rgba(150, 86, 44, ${0.12 + rand() * 0.18})` : `rgba(28, 12, 5, ${0.15 + rand() * 0.2})`;
+    g.lineWidth = 6 + rand() * 22;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = y0 + Math.sin(x * freq + ph) * amp + Math.sin(x * freq * 3.1 + ph) * amp * 0.2;
+      x === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+
+  // Fine grain and pores.
+  for (let i = 0; i < 900; i++) {
+    const y0 = rand() * H;
+    const len = 80 + rand() * 600;
+    const x0 = rand() * W;
+    const drift = (rand() - 0.5) * 6;
+    const dark = rand() > 0.35;
+    g.strokeStyle = dark ? `rgba(20, 8, 3, ${0.15 + rand() * 0.3})` : `rgba(176, 108, 60, ${0.08 + rand() * 0.14})`;
+    g.lineWidth = 0.6 + rand() * 1.6;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(x0 + len / 2, y0 + drift * 2, x0 + len, y0 + drift);
+    g.stroke();
+    if (dark) {
+      rg.strokeStyle = `rgba(190,190,190,${0.4 + rand() * 0.4})`;
+      rg.lineWidth = g.lineWidth;
+      rg.beginPath();
+      rg.moveTo(x0, y0);
+      rg.quadraticCurveTo(x0 + len / 2, y0 + drift * 2, x0 + len, y0 + drift);
+      rg.stroke();
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const roughness = new THREE.CanvasTexture(r);
+  roughness.anisotropy = 8;
+  return { map, roughness };
+}
+
+/** Fine horizontal page edges for book blocks. */
+export function pageEdgesTexture() {
+  const [c, g] = canvas(64, 256);
+  g.fillStyle = '#efe6d2';
+  g.fillRect(0, 0, 64, 256);
+  const rand = seeded(5);
+  for (let y = 0; y < 256; y += 2) {
+    g.fillStyle = `rgba(120, 100, 70, ${0.1 + rand() * 0.25})`;
+    g.fillRect(0, y, 64, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Soft radial light pool (white; tinted by the material colour). */
+export function glowTexture() {
+  const [c, g] = canvas(256, 256);
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}

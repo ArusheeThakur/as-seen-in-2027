@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PALETTE } from './config.js';
-import { woodTexture } from './textures.js';
+import { walnutTextures, pageEdgesTexture, glowTexture } from './textures.js';
 
 // Low mid-century walnut console: two rounded drawer cabinets with an open
 // shelf between them, on splayed brass legs. The TV sits on top.
@@ -13,16 +13,22 @@ const CAB_W = 1.5; // end cabinet width
 const SLAB = 0.1; // top / bottom slab thickness
 export const STAND_TOP = LEG_H + BODY_H;
 
-function horizontalWood(shade = 1) {
-  const map = woodTexture();
-  map.center.set(0.5, 0.5);
-  map.rotation = Math.PI / 2; // grain runs along the length of the console
+const walnut = walnutTextures();
+
+/** Oiled walnut: satin, not lacquered. Pores are rougher than the surface around them. */
+function horizontalWood(tint = '#ffffff') {
   return new THREE.MeshPhysicalMaterial({
-    map,
-    color: new THREE.Color(shade, shade, shade),
-    roughness: 0.48,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.22,
+    map: walnut.map,
+    color: tint,
+    roughness: 1, // scaled by the roughness map (~0.46 surface, ~0.7 in the pores)
+    roughnessMap: walnut.roughness,
+    bumpMap: walnut.roughness,
+    bumpScale: 0.6,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.38,
+    sheen: 0.25,
+    sheenColor: new THREE.Color('#c58a5a'),
+    sheenRoughness: 0.5,
   });
 }
 
@@ -39,27 +45,56 @@ function brassMaterial() {
   });
 }
 
-/** A hardback lying flat, spine facing the camera. Returns the group and its cover material. */
-function book(w, h, d, cover, pages) {
+/**
+ * A hardback lying flat, spine facing the camera: boards that overhang the
+ * page block, ruled page edges, and a rounded spine with foil bands and a label.
+ */
+function book(w, h, d, cover, pages, foil) {
   const g = new THREE.Group();
-  const board = 0.014;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(w, board, d), cover);
+  const board = 0.016;
+  const overhang = 0.018;
+  const top = new THREE.Mesh(new RoundedBoxGeometry(w, board, d, 2, 0.006), cover);
   top.position.y = h / 2 - board / 2;
   const bottom = top.clone();
   bottom.position.y = -h / 2 + board / 2;
-  const spine = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.03, 2, 0.012), cover);
-  spine.position.z = d / 2 - 0.015;
-  const block = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, h - 2 * board, d - 0.04), pages);
-  block.position.z = -0.01;
+  const spine = new THREE.Mesh(new RoundedBoxGeometry(w, h + 0.004, 0.045, 3, 0.02), cover);
+  spine.position.z = d / 2 - 0.02;
+  const block = new THREE.Mesh(new THREE.BoxGeometry(w - 2 * overhang, h - 2 * board, d - 0.03 - overhang), pages);
+  block.position.z = -overhang / 2;
   g.add(top, bottom, spine, block);
+  // Foil bands near each end of the spine and a small label in the middle.
+  [-1, 1].forEach((sx) => {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.014, h * 0.72, 0.004), foil);
+    band.position.set(sx * (w / 2 - 0.09), 0, d / 2 + 0.004);
+    g.add(band);
+  });
+  const label = new THREE.Mesh(new THREE.BoxGeometry(w * 0.34, h * 0.42, 0.004), pages);
+  label.position.set(0, 0, d / 2 + 0.004);
+  g.add(label);
   return g;
+}
+
+/** Stack books with small, uneven offsets so it doesn't look machine-placed. */
+function stack(specs, mats, pages, foil, seed) {
+  let s = seed;
+  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
+  const group = new THREE.Group();
+  let y = 0;
+  specs.forEach(([w, h, d, mi]) => {
+    const b = book(w, h, d, mats[mi], pages, foil);
+    b.position.set(rand() * 0.09, y + h / 2, rand() * 0.07);
+    b.rotation.y = rand() * 0.16;
+    group.add(b);
+    y += h;
+  });
+  return group;
 }
 
 export function createStand() {
   const group = new THREE.Group();
   group.name = 'stand';
-  const wood = horizontalWood(1);
-  const drawerWood = horizontalWood(0.82);
+  const wood = horizontalWood('#ffffff');
+  const drawerWood = horizontalWood('#d9b9a0'); // drawer fronts a shade deeper
   const brass = brassMaterial();
 
   const add = (geo, mat, x, y, z) => {
@@ -111,48 +146,58 @@ export function createStand() {
     feet.push(cap);
   });
 
-  // ---------- props: two book stacks and a mushroom lamp ----------
-  const pages = new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.9 });
-  const bookMats = Array.from({ length: 5 }, () => new THREE.MeshStandardMaterial({ roughness: 0.62 }));
-
+  // ---------- props: two book stacks, a mushroom lamp and a glass vase ----------
+  // All prop colours are set per channel by room.js from LINEUP[ch].accessories.
+  const pageTex = pageEdgesTexture();
+  pageTex.repeat.set(1, 6);
+  const pages = new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.92 });
+  const foil = new THREE.MeshStandardMaterial({ color: PALETTE.brass, metalness: 0.9, roughness: 0.3 });
+  const bookMats = Array.from({ length: 4 }, () => new THREE.MeshStandardMaterial({ roughness: 0.68 }));
   const shelfY = LEG_H + SLAB;
-  const stackA = new THREE.Group();
-  [
-    [1.05, 0.15, 0.72, 0, 0.03],
-    [0.95, 0.12, 0.66, 1, -0.05],
-    [0.86, 0.14, 0.6, 2, 0.04],
-  ].reduce((y, [w, h, d, mi, rot]) => {
-    const b = book(w, h, d, bookMats[mi], pages);
-    b.position.y = y + h / 2;
-    b.rotation.y = rot;
-    stackA.add(b);
-    return y + h;
-  }, 0);
-  stackA.scale.setScalar(1.2);
-  stackA.position.set(-1.1, shelfY, 0.25);
+  const props = []; // footprints for contact shadows on the stand
+
+  // Stack in the open shelf.
+  const stackA = stack(
+    [
+      [1.05, 0.15, 0.72, 0],
+      [0.95, 0.12, 0.66, 1],
+      [0.88, 0.16, 0.6, 2],
+      [0.8, 0.1, 0.56, 3],
+    ],
+    bookMats,
+    pages,
+    foil,
+    7,
+  );
+  stackA.scale.setScalar(1.15);
+  stackA.position.set(0, shelfY, 0.25);
   group.add(stackA);
 
-  const stackB = new THREE.Group();
-  [
-    [0.82, 0.13, 0.62, 3, -0.06],
-    [0.72, 0.11, 0.56, 4, 0.05],
-  ].reduce((y, [w, h, d, mi, rot]) => {
-    const b = book(w, h, d, bookMats[mi], pages);
-    b.position.y = y + h / 2;
-    b.rotation.y = rot;
-    stackB.add(b);
-    return y + h;
-  }, 0);
-  stackB.position.set(W / 2 - 0.62, STAND_TOP, 0.35);
+  // Stack on top, right of the TV; the lamp stands on it.
+  const rightX = W / 2 - 0.45;
+  const stackB = stack(
+    [
+      [0.8, 0.13, 0.6, 1],
+      [0.72, 0.11, 0.54, 3],
+      [0.66, 0.12, 0.5, 0],
+    ],
+    bookMats,
+    pages,
+    foil,
+    19,
+  );
+  const stackZ = 0.2;
+  const stackH = 0.13 + 0.11 + 0.12;
+  stackB.position.set(rightX, STAND_TOP, stackZ);
   group.add(stackB);
+  props.push({ x: rightX, z: stackZ, size: 1.0 });
 
+  // Mushroom lamp on top of the stand, standing on the right-hand book stack.
   const lamp = new THREE.Group();
   const shade = new THREE.MeshPhysicalMaterial({
-    color: '#f4ead8',
     roughness: 0.35,
     clearcoat: 0.6,
-    emissive: '#ffd9a8',
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.6,
   });
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.04, 36), brass);
   lampBase.position.y = 0.02;
@@ -165,13 +210,74 @@ export function createStand() {
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.33;
   lamp.add(lampBase, stem, dome, rim);
-  lamp.scale.setScalar(1.35);
-  lamp.position.set(1.05, shelfY, 0.2);
+  lamp.scale.setScalar(1.2);
+  const lampZ = stackZ;
+  lamp.position.set(rightX, STAND_TOP + stackH, lampZ);
   group.add(lamp);
 
-  const glow = new THREE.PointLight('#ffd6a0', 2.2, 3.2, 2);
-  glow.position.set(1.05, shelfY + 0.25, 0.5);
-  group.add(glow);
+  // Warm glow: a real light under the shade, plus a soft pool on the walnut.
+  const glowLight = new THREE.PointLight('#ffffff', 7, 4, 2);
+  glowLight.position.set(rightX, STAND_TOP + stackH + 0.3, lampZ + 0.1);
+  group.add(glowLight);
+  const glowMat = new THREE.MeshBasicMaterial({
+    map: glowTexture(),
+    transparent: true,
+    opacity: 0.55,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.9), glowMat);
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(rightX - 0.35, STAND_TOP + 0.004, lampZ + 0.15);
+  pool.renderOrder = 2;
+  group.add(pool);
+
+  // Sculptural glass vase, left of the TV.
+  const profile = new THREE.SplineCurve(
+    [
+      [0.0, 0.0],
+      [0.17, 0.0],
+      [0.29, 0.22],
+      [0.2, 0.5],
+      [0.13, 0.68],
+      [0.21, 0.88],
+      [0.17, 1.02],
+      [0.2, 1.1],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+  ).getPoints(80);
+  const vaseGeo = new THREE.LatheGeometry(profile, 96);
+  // A soft twist in the walls so it reads as sculpted rather than turned.
+  const vp = vaseGeo.attributes.position;
+  for (let i = 0; i < vp.count; i++) {
+    const x = vp.getX(i);
+    const y = vp.getY(i);
+    const z = vp.getZ(i);
+    const a = Math.atan2(z, x);
+    const k = 1 + 0.07 * Math.sin(3 * a + y * 3.5);
+    vp.setXYZ(i, x * k, y, z * k);
+  }
+  vaseGeo.computeVertexNormals();
+  // Tinted clear glass: see-through body, bright reflections on the curves.
+  const vaseMat = new THREE.MeshPhysicalMaterial({
+    transparent: true,
+    opacity: 0.38,
+    roughness: 0.04,
+    metalness: 0,
+    ior: 1.48,
+    specularIntensity: 1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 2.4,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const vase = new THREE.Mesh(vaseGeo, vaseMat);
+  vase.scale.setScalar(1.25);
+  vase.renderOrder = 3;
+  const vaseX = -(W / 2 - 0.45);
+  vase.position.set(vaseX, STAND_TOP, 0.15);
+  group.add(vase);
+  props.push({ x: vaseX, z: 0.15, size: 0.75 });
 
   group.updateMatrixWorld(true);
   const footprints = feet.map((f) => {
@@ -184,7 +290,8 @@ export function createStand() {
     feet: footprints,
     size: { w: W, d: D, top: STAND_TOP },
     // Recolourable per channel.
-    materials: { books: bookMats, shade },
-    lampLight: glow,
+    props,
+    materials: { books: bookMats, shade, glow: glowMat, vase: vaseMat },
+    lampLight: glowLight,
   };
 }

@@ -36,7 +36,7 @@ const CAM = {
   fov: 30,
   floorLineZ: -4, // the 3D floor line (where the cyc starts to curve up) pinned to the image's
 };
-const cam = { z: CAM.distance };
+const cam = { rest: CAM.distance, k: 1 }; // k > 1 during the intro dolly
 // Interaction gate: false during the intro and while the knob is being dragged.
 const controls = { enabled: false };
 
@@ -53,14 +53,22 @@ scene.add(tv.group);
 tv.group.updateMatrixWorld(true);
 
 // Soft contact shadows only: under the stand on the floor, and under the TV on the stand.
-studio.addContactShadows({ feet: stand.feet, pool: { w: stand.size.w * 1.2, d: stand.size.d * 1.6 }, poolOpacity: 0.6, footOpacity: 0.85 });
+studio.addContactShadows({
+  feet: stand.feet,
+  pool: { w: stand.size.w * 1.15, d: stand.size.d * 1.5 },
+  poolOpacity: 0.8,
+  footSize: 0.6,
+  footOpacity: 1,
+});
 studio.addContactShadows({
   feet: tv.feet,
-  pool: { w: tv.dimensions.w * 1.05, d: stand.size.d * 0.95 },
+  pool: { w: tv.dimensions.w * 1.02, d: stand.size.d * 0.92 },
   y: stand.size.top,
-  poolOpacity: 0.3,
-  footSize: 0.45,
+  poolOpacity: 0.55,
+  footSize: 0.5,
+  footOpacity: 1,
 });
+studio.addContactShadows({ feet: stand.props, y: stand.size.top, footOpacity: 0.6 });
 
 // ---------- broadcast on the CRT ----------
 const broadcast = createBroadcast();
@@ -88,12 +96,16 @@ const fill = new THREE.DirectionalLight('#ffe9e0', 0.25);
 fill.position.set(7, 3, 6);
 scene.add(fill);
 
-const rim = new THREE.DirectionalLight('#ffffff', 1.4);
-rim.position.set(4, 7, -8);
-scene.add(rim);
+// Ambient and rim lights carry the channel colour (see LINEUP[ch].ambient / .rim).
+hemi.intensity = 0.6;
+const rim = new THREE.DirectionalLight('#ffffff', 2.4);
+rim.position.set(5, 7, -8);
+const rimLeft = new THREE.DirectionalLight('#ffffff', 1.8);
+rimLeft.position.set(-6, 5, -7);
+scene.add(rim, rimLeft);
 
 // ---------- room + tuner ----------
-const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rim }, stand });
+const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, stand });
 room.apply(START_CHANNEL, { instant: true });
 if (params.get('bg')) studio.setBackdrop(startBg);
 const tuner = createTuner({
@@ -110,12 +122,49 @@ const tuner = createTuner({
 // ---------- framing ----------
 // Pitch the camera so the 3D floor line lands exactly on the image's floor line
 // for the current aspect ratio (the image is cover-fit, so that line moves).
-function frame() {
-  camera.position.set(0, CAM.height, cam.z);
-  const phi = Math.atan2(CAM.height, cam.z - CAM.floorLineZ); // floor line, below the horizon
+function aim(z) {
+  camera.position.set(0, CAM.height, z);
+  const phi = Math.atan2(CAM.height, z - CAM.floorLineZ); // floor line, below the horizon
   const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
   const pitch = phi + Math.atan(room.floorLineNdc(camera.aspect) * Math.tan(halfFov));
   camera.rotation.set(-pitch, 0, 0);
+  camera.updateMatrixWorld();
+}
+
+// Points that must stay on screen: the antenna tips (with clear space above)
+// and the outer edges of the stand.
+const TOP_LIMIT = 0.82; // NDC: antenna tips stay below ~91% of the height
+const SIDE_LIMIT = 0.94;
+const keepInFrame = [
+  ...tv.antennaTips.map((t) => t.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.08, 0))),
+  ...[-1, 1].flatMap((sx) => [
+    new THREE.Vector3(sx * (stand.size.w / 2 + 0.1), stand.size.top, stand.size.d / 2),
+    new THREE.Vector3(sx * (stand.size.w / 2 + 0.3), 0, stand.size.d / 2),
+  ]),
+];
+const probe = new THREE.Vector3();
+function fits(z) {
+  aim(z);
+  return keepInFrame.every((p) => {
+    probe.copy(p).project(camera);
+    return probe.y <= TOP_LIMIT && Math.abs(probe.x) <= SIDE_LIMIT;
+  });
+}
+/** Closest camera distance (never nearer than CAM.distance) at which everything fits. */
+function restDistance() {
+  if (fits(CAM.distance)) return CAM.distance;
+  let lo = CAM.distance;
+  let hi = 120;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+function frame() {
+  aim(cam.rest * cam.k);
 }
 
 function resize() {
@@ -123,21 +172,21 @@ function resize() {
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // Keep the whole set in frame on portrait screens.
-  camera.fov = w / h < 1 ? CAM.fov / Math.max(w / h, 0.5) : CAM.fov;
+  camera.fov = CAM.fov;
   camera.updateProjectionMatrix();
   room.setAspect(camera.aspect);
+  cam.rest = restDistance(); // step back just enough to keep antennas and stand in frame
   frame();
 }
 window.addEventListener('resize', resize);
 resize();
 
 // ---------- intro ----------
-cam.z = CAM.distance * 1.4;
+cam.k = 1.4;
 gsap
   .timeline({ defaults: { ease: 'power3.out' }, onComplete: () => (controls.enabled = true) })
   .to('#veil', { opacity: 0, duration: 1.2 }, 0)
-  .to(cam, { z: CAM.distance, duration: 2.6 }, 0)
+  .to(cam, { k: 1, duration: 2.6 }, 0)
   .fromTo(
     tv.knobs.channel.rotation,
     { z: tv.channelAngle(START_CHANNEL) + Math.PI * 2 }, // one full clockwise turn through every channel
