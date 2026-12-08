@@ -141,3 +141,33 @@ export function noiseTexture(size = 256) {
   tex.repeat.set(4, 4);
   return tex;
 }
+
+/** Brushed brass nameplate with engraved script lettering. */
+export function nameplateTexture(text) {
+  const [c, g] = canvas(1024, 128);
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#f6d58c');
+  grad.addColorStop(0.45, '#d9a94e');
+  grad.addColorStop(1, '#a87a2c');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 128);
+  const rand = seeded(11);
+  for (let i = 0; i < 400; i++) {
+    g.fillStyle = `rgba(255,255,255,${rand() * 0.06})`;
+    g.fillRect(0, rand() * 128, 1024, 1);
+  }
+  g.strokeStyle = 'rgba(80, 50, 10, 0.55)';
+  g.lineWidth = 4;
+  g.strokeRect(10, 10, 1004, 108);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = "italic 700 74px Georgia, 'Times New Roman', serif";
+  g.fillStyle = 'rgba(255, 240, 200, 0.6)'; // engraving highlight
+  g.fillText(text, 513, 68);
+  g.fillStyle = '#3b2608';
+  g.fillText(text, 512, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}

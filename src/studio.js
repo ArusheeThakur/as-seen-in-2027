@@ -12,7 +12,7 @@ export function createStudio(scene, color) {
 
   const width = 90;
   const floorFront = 30; // how far the floor runs toward the camera
-  const wallZ = -7; // where the sweep finishes and the wall begins
+  const wallZ = -9; // where the sweep finishes and the wall begins (cove starts at z = -4)
   const sweep = 5; // radius of the cove
   const wallHeight = 40;
 
@@ -76,9 +76,13 @@ export function createStudio(scene, color) {
     group.add(m);
     return m;
   }
-  function addContactShadows(feet, footprint) {
-    blob(0, 0, footprint.w * 1.25, footprint.d * 1.45, 0.32, 0.002);
-    feet.forEach((f) => blob(f.x, f.z, 0.55, 0.55, 0.75, 0.003));
+  /**
+   * Soft pool under a footprint plus a darker spot under each foot, on the
+   * surface at height y (the floor, or the top of the stand).
+   */
+  function addContactShadows({ feet, pool, y = 0, poolOpacity = 0.32, footSize = 0.55, footOpacity = 0.75 }) {
+    blob(0, 0, pool.w, pool.d, poolOpacity, y + 0.002);
+    feet.forEach((f) => blob(f.x, f.z, footSize, footSize, footOpacity, y + 0.003));
   }
 
   scene.add(group);

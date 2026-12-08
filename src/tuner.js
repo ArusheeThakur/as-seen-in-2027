@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { LINEUP } from './config.js';
 
 const STEP = (Math.PI * 2) / 12; // one channel detent
 
@@ -50,10 +49,10 @@ function createClicker() {
 
 /**
  * The channel knob: click to go up one channel, or grab and turn it.
- * Every detent clicks, bursts static on the screen and swaps the card; the
- * backdrop then fades to that channel's colour.
+ * Every detent clicks, bursts static on the screen and swaps the card, then
+ * calls onTune(channel) so the room can follow.
  */
-export function createTuner({ canvas, camera, controls, tv, crt, broadcast, studio, startChannel = 2 }) {
+export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTune, startChannel = 2 }) {
   const channels = tv.channels;
   const knob = tv.knobs.channel;
   const click = createClicker();
@@ -62,9 +61,6 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, stud
   let channel = startChannel;
   let staticTl = null;
   let snapTween = null;
-
-  const backdrop = new THREE.Color(LINEUP[startChannel].backdrop);
-  let backdropTween = null;
 
   broadcast.show(startChannel);
 
@@ -84,16 +80,7 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, stud
       .add(() => broadcast.show(next))
       .to(crt.uniforms.uStatic, { value: 0, duration: 0.45, ease: 'power2.out' }, '+=0.12');
 
-    const target = new THREE.Color(LINEUP[next].backdrop);
-    backdropTween?.kill();
-    backdropTween = gsap.to(backdrop, {
-      r: target.r,
-      g: target.g,
-      b: target.b,
-      duration: 1.1,
-      ease: 'power2.inOut',
-      onUpdate: () => studio.setBackdrop(backdrop),
-    });
+    onTune?.(next); // room, lighting and props follow the channel
   }
 
   function snapTo(s, ease = 'back.out(3)') {

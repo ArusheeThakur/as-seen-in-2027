@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PALETTE } from './config.js';
-import { woodTexture, grilleTextures, dialTexture, noiseTexture } from './textures.js';
+import { woodTexture, grilleTextures, dialTexture, noiseTexture, nameplateTexture } from './textures.js';
 
 // Overall proportions (world units ≈ feet; this is a deliberately oversized set).
 // The front face is laid out from the screen outward: glass -> bezel -> chrome trim,
@@ -157,6 +157,26 @@ export function createTV() {
   );
   trim.position.set(SCREEN.x, SCREEN.y, front + 0.005);
   tv.add(trim);
+
+  // Small brass "Channel 27" nameplate, centred under the screen.
+  const plateFace = new THREE.MeshStandardMaterial({
+    map: nameplateTexture('Channel 27'),
+    metalness: 0.75,
+    roughness: 0.28,
+    envMapIntensity: 1.6,
+  });
+  const plateEdge = new THREE.MeshStandardMaterial({ color: PALETTE.brass, metalness: 1, roughness: 0.22 });
+  const nameplate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.115, 0.02), [
+    plateEdge,
+    plateEdge,
+    plateEdge,
+    plateEdge,
+    plateFace,
+    plateEdge,
+  ]);
+  nameplate.name = 'nameplate';
+  nameplate.position.set(SCREEN.x, -FLAT.y - 0.1, front + 0.012);
+  tv.add(nameplate);
 
   // ---------- the screen (separate mesh, ready for a render target) ----------
   const screenMaterial = new THREE.MeshPhysicalMaterial({
