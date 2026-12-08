@@ -1,0 +1,105 @@
+// Royalberry: royal purple and cherry red. A plum-panelled sitting room with
+// warm sconce light and late sun from a window on the left.
+//
+// Everything this channel changes lives here. The accessory group is shown
+// only while Royalberry is on, and hidden when switching away.
+// Positions are offsets from the slot (scene units), rotations in degrees.
+
+export const ROYALBERRY = {
+  name: 'Royalberry',
+  card: '#5b2a86', // placeholder screen card until the commercial lands
+  backdrop: '#4a1f3d',
+  room: { image: 'rooms/royalberry.png', floorLine: 789 / 941, wallZ: -1.7 },
+
+  lighting: {
+    ambient: { color: '#c79ab8', intensity: 0.85 }, // plum bounce off the panelling
+    key: { color: '#ffd8b4', intensity: 0.95 }, // warm sun from the upper left, like the window
+    fill: { color: '#e0a2b8', intensity: 1 },
+    rim: { color: '#e0567a', intensity: 0.75 }, // berry edge light
+    shadows: 1.15, // a darker, cosier room than the studio
+    reflections: { color: '#b0477e', strength: 0.4 }, // berry in the glass and metal
+  },
+
+  accessories: [
+    // A. Sculptural cherry-red glass vase with three purple orchids, leaning away from the TV.
+    {
+      name: 'royalberry-vase',
+      type: 'glass-vase',
+      slot: 'top-left',
+      position: [-0.12, 0, 0.05], // outboard, so the flowers stay clear of the TV
+      rotation: [0, 8, 0],
+      scale: 1,
+      height: 0.95, // vase body; flowers reach ~2.0 (about 65% of the TV body)
+      lean: -1,
+      glass: {
+        color: '#ff6f82', // light passing through
+        attenuationColor: '#b3102c', // deep cherry where the glass is thick
+        attenuationDistance: 0.6,
+        transmission: 1,
+        roughness: 0.05,
+        thickness: 0.4,
+        emissive: '#7a0618',
+        emissiveIntensity: 0.15, // keeps the red alive against the dark plum wall
+      },
+      flowers: {
+        count: 3,
+        petals: ['#2e0a55', '#6b2bb8', '#a978e0'], // throat, mid, edge
+        lip: ['#24063f', '#7d2fb0'],
+        column: '#f2e6d6',
+        stems: '#6c7040',
+        leaves: '#4f5a2f',
+      },
+      shadow: { size: [0.85, 0.85], opacity: 0.75 },
+    },
+
+    // B. Royal-purple glass mushroom lamp on brushed brass, glowing amber.
+    {
+      name: 'royalberry-lamp',
+      type: 'mushroom-lamp',
+      slot: 'top-right',
+      position: [0.22, 0, 0], // outboard, so the shade stays clear of the TV
+      rotation: [0, 0, 0],
+      scale: 1, // ~1.25 tall (about 40% of the TV body)
+      shade: {
+        color: '#7442d0',
+        attenuationColor: '#3a0b78',
+        attenuationDistance: 0.45,
+        transmission: 0.7,
+        roughness: 0.3,
+        thickness: 0.25,
+        warmth: 0.09, // amber glow through the glass
+      },
+      brass: { color: '#a8772f', roughness: 0.22, anisotropy: 0.5 },
+      light: { color: '#ffae5c', intensity: 1, distance: 3.2 }, // intensity scales the light, bulb and pool together
+      glow: { opacity: 0.45, size: 1.4 }, // kept within the console top
+      shadow: { size: [0.8, 0.8], opacity: 0.8 },
+    },
+
+    // C. Burgundy velvet jewellery box, closed, turned slightly.
+    {
+      name: 'royalberry-box',
+      type: 'jewellery-box',
+      slot: 'shelf-left',
+      position: [0.05, 0, 0.1],
+      rotation: [0, 11, 0],
+      size: [0.78, 0.33, 0.5],
+      velvet: { color: '#4a0b1c', sheenColor: '#a3405c' },
+      gold: { color: '#c9a25a' },
+      shadow: { size: [1.0, 0.72], opacity: 0.8 },
+    },
+
+    // D. Glazed ceramic cherries with antique-brass stems on a plum tray.
+    {
+      name: 'royalberry-cherries',
+      type: 'cherry-sculpture',
+      slot: 'shelf-right',
+      position: [0.2, 0, 0.15],
+      rotation: [0, -18, 0],
+      scale: 1,
+      cherries: ['#b3122e', '#9e0d27', '#c21c37'],
+      tray: '#3b1531',
+      brass: { color: '#9c7332' },
+      shadow: { size: [0.75, 0.6], opacity: 0.75 },
+    },
+  ],
+};

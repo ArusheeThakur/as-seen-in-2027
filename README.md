@@ -16,7 +16,15 @@ npm run dev
 
 ## Adding a trend channel
 
-Everything a channel changes lives in its `LINEUP` entry in `src/config.js`.
+Each trend lives in its own module in `src/trends/` (see `royalberry.js`), plugged into `LINEUP` in `src/config.js`. A module holds the trend's room, lighting and accessories.
+
+Reusable accessory types in `src/accessories/` can be restyled per trend:
+- `glass-vase`: sculptural glass vase with orchids.
+- `mushroom-lamp`: glass mushroom lamp with its own warm light.
+- `jewellery-box`: velvet jewellery box.
+- `cherry-sculpture`: glazed ceramic cherries with brass stems.
+
+They share the materials in `accessories/lib/materials.js` (glass, brushed and polished metal, velvet, glazed ceramic, botanical) and the shape helpers in `accessories/lib/shapes.js` (hollow turned glass, petals and leaves, stems, fruit).
 
 1. **Room image.** Put the image in `public/rooms/` and set `room: 'rooms/<name>.png'`. Make it to `ROOM_FORMAT`:
    - 16:9 (e.g. 2560 × 1440), eye level, straight on.

@@ -20,6 +20,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.9;
+// Glass refraction is rendered at half resolution: barely visible on thick or frosted
+// glass, and it roughly halves the cost of the extra pass.
+renderer.transmissionResolutionScale = 0.5;
 // No shadow map: grounding comes from soft contact shadows only (see studio.js).
 
 const scene = new THREE.Scene();

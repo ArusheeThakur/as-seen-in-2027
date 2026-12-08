@@ -1,3 +1,5 @@
+import { ROYALBERRY } from './trends/royalberry.js';
+
 // Central knobs for the piece. Everything a channel changes lives in its LINEUP
 // entry; BACKDROP is the neutral studio colour.
 // You can also try colours live: add ?bg=c8d6c1 to the URL, or call
@@ -83,23 +85,7 @@ const plain = (card, backdrop, ambient, rim) => ({
 });
 
 export const LINEUP = {
-  // Royal purple and cherry red: a plum-panelled sitting room, warm sconce
-  // light and late sun from a window on the left.
-  1: {
-    name: 'Royalberry',
-    card: '#5b2a86',
-    backdrop: '#4a1f3d',
-    room: { image: 'rooms/royalberry.png', floorLine: 789 / 941, wallZ: -1.7 },
-    lighting: {
-      ambient: { color: '#c79ab8', intensity: 0.85 }, // plum bounce off the panelling
-      key: { color: '#ffd8b4', intensity: 0.95 }, // warm sun from the upper left, like the window
-      fill: { color: '#e0a2b8', intensity: 1 },
-      rim: { color: '#e0567a', intensity: 0.75 }, // berry edge light
-      shadows: 1.15, // a darker, cosier room than the studio
-      reflections: { color: '#b0477e', strength: 0.4 }, // berry in the glass and metal
-    },
-    accessories: [],
-  },
+  1: ROYALBERRY, // see src/trends/royalberry.js
   2: plain('#f2a541', '#efd9b6', '#f5e7de', '#fad5b8'),
   3: plain('#3f8f6b', '#c6d9cc', '#def5e8', '#bbf8d8'),
   4: plain('#2b59c3', '#c5cde4', '#dee1f5', '#b8c4fa'),

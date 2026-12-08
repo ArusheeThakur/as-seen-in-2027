@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { LINEUP } from '../config.js';
 import { contactShadow } from '../shadows.js';
 import { createModel } from './model.js';
+import { createGlassVase } from './glass-vase.js';
+import { createMushroomLamp } from './mushroom-lamp.js';
+import { createJewelleryBox } from './jewellery-box.js';
+import { createCherrySculpture } from './cherry-sculpture.js';
 
 /**
  * Accessory types. A type is a factory (spec) => { group, ready?, tick?(t, dt) }:
@@ -14,6 +18,10 @@ import { createModel } from './model.js';
  */
 export const ACCESSORY_TYPES = {
   model: createModel,
+  'glass-vase': createGlassVase,
+  'mushroom-lamp': createMushroomLamp,
+  'jewellery-box': createJewelleryBox,
+  'cherry-sculpture': createCherrySculpture,
 };
 
 const DEG = Math.PI / 180;
@@ -62,8 +70,9 @@ function applyMaterials(root, overrides) {
  *   rotation   [x, y, z] in degrees (mostly y, to angle a piece toward the TV)
  *   scale      number or [x, y, z]
  *   materials  material overrides, see applyMaterials()
- *   shadow     false, or { size: [w, d], opacity, offset: [x, z] }; by default
- *              sized from the piece's footprint
+ *   shadow     false, or { size: [w, d], opacity, offset: [x, z] }. With a size it's
+ *              centred under the piece's base (plus offset); without, it's
+ *              sized and centred from the piece's bounding box
  *   animation  { type: 'sway' | 'bob' | 'spin' | 'breathe', amount?, speed? }
  *   ...        anything the type itself needs (e.g. src for 'model')
  */
@@ -111,7 +120,9 @@ export function createAccessories(stand) {
     const box = new THREE.Box3().setFromObject(object).applyMatrix4(placement.matrixWorld.clone().invert());
     const [w, d] = size ?? [(box.max.x - box.min.x) * 1.3, (box.max.z - box.min.z) * 1.3];
     const s = contactShadow(w, d, opacity);
-    s.position.set((box.min.x + box.max.x) / 2 + offset[0], -liftY / placement.scale.y, (box.min.z + box.max.z) / 2 + offset[1]);
+    const cx = size ? 0 : (box.min.x + box.max.x) / 2;
+    const cz = size ? 0 : (box.min.z + box.max.z) / 2;
+    s.position.set(cx + offset[0], -liftY / placement.scale.y, cz + offset[1]);
     return s;
   }
 
