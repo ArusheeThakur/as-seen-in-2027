@@ -94,7 +94,12 @@ gsap
   .timeline({ defaults: { ease: 'power3.out' }, onComplete: () => (controls.enabled = true) })
   .to('#veil', { opacity: 0, duration: 1.2 }, 0)
   .to(camera.position, { x: heroPosition.x, y: heroPosition.y, z: heroPosition.z, duration: 2.6 }, 0)
-  .from(tv.knobs.channel.rotation, { z: -3, duration: 2.2, ease: 'power2.out' }, 0.6);
+  .fromTo(
+    tv.knobs.channel.rotation,
+    { z: tv.channelAngle(2) + Math.PI * 2 }, // one full clockwise turn through every channel
+    { z: tv.channelAngle(2), duration: 2.2, ease: 'power2.out' },
+    0.6,
+  );
 
 renderer.setAnimationLoop(() => {
   controls.update();

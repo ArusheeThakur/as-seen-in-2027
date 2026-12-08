@@ -21,6 +21,14 @@ const SCREEN = { w: SCREEN_W, h: SCREEN_H, x: -FLAT.x + TRIM + SCREEN_W / 2, y: 
 // The glass is cut a little larger than the bezel opening so its edge tucks under it.
 const TUCK = 0.06;
 
+// VHF channels 2-13, printed clockwise from the top of the dial in equal 30° steps.
+// Later stages map each commercial to one of these.
+export const CHANNELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const VOLUME_STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** Knob rotation (radians, about the dial's axis) that points at position i of n. */
+const detentAngle = (i, n) => -(i / n) * Math.PI * 2;
+
 /** Point on a superellipse (rounded-rect CRT outline) at angle t. */
 function squirclePoint(t, w, h, n) {
   const c = Math.cos(t);
@@ -194,7 +202,7 @@ export function createTV() {
   const knobGeo = new THREE.LatheGeometry(knobProfile, 64);
   const knurlGeo = new THREE.BoxGeometry(0.012, 0.07, 0.012);
 
-  function makeKnob(y, labels, angle) {
+  function makeKnob(y, labels, index) {
     const g = new THREE.Group();
     g.position.set(panelX, y, panelFront);
 
@@ -223,18 +231,23 @@ export function createTV() {
       k.rotation.x = Math.PI / 2;
       knob.add(k);
     }
-    const pointer = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 0.01), bezel);
-    pointer.position.set(0, 0.06, 0.205);
+    // Cream pointer line on the cap plus a notch on the skirt, both aimed at the selected number.
+    const pointerMat = new THREE.MeshStandardMaterial({ color: PALETTE.cream, roughness: 0.4 });
+    const pointer = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.012), pointerMat);
+    pointer.position.set(0, 0.06, 0.2);
     knob.add(pointer);
-    knob.rotation.z = angle;
+    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.08), pointerMat);
+    notch.position.set(0, 0.176, 0.07);
+    knob.add(notch);
+    knob.rotation.z = detentAngle(index, labels.length);
     g.add(knob);
     g.userData.knob = knob;
     tv.add(g);
     return g;
   }
 
-  const channelKnob = makeKnob(0.68, ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'], -0.6);
-  const volumeKnob = makeKnob(-0.02, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0.9);
+  const channelKnob = makeKnob(0.68, CHANNELS.map(String), 0);
+  const volumeKnob = makeKnob(-0.02, VOLUME_STEPS.map(String), 4);
 
   // Speaker grille: slotted face with a dark cavity behind it.
   const { alpha, bump } = grilleTextures();
@@ -329,6 +342,9 @@ export function createTV() {
     screen,
     feet: footprints,
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
+    channels: CHANNELS,
+    /** Rotation that points the channel knob at channel `ch` (e.g. 2..13). */
+    channelAngle: (ch) => detentAngle(CHANNELS.indexOf(ch), CHANNELS.length),
     dimensions: { ...BODY, legHeight: LEG_H, screen: SCREEN },
   };
 }
