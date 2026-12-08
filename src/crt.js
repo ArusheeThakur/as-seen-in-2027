@@ -42,7 +42,9 @@ export function createCRTMaterial(picture, uvScale) {
       // Gentle barrel distortion: the picture bows out toward the edges.
       vec2 barrel(vec2 uv) {
         vec2 c = uv * 2.0 - 1.0;
-        c *= 1.0 + uCurve * dot(c, c) * 0.5;
+        // Normalised so the corners land exactly on the tube's corners: the picture
+        // always fills the opening and never shows black edges.
+        c *= (1.0 + uCurve * dot(c, c) * 0.5) / (1.0 + uCurve);
         return c * 0.5 + 0.5;
       }
 
@@ -67,13 +69,14 @@ export function createCRTMaterial(picture, uvScale) {
         float t = floor(uTime * 30.0); // static refreshes at ~30 fps like a real tube
         float s = uStatic;
 
-        // Horizontal tearing while tuning.
+        // Interference only exists while switching: at rest (s == 0) every offset
+        // below is exactly zero, so type stays crisp.
         float line = floor(uv.y * 120.0);
         uv.x += (hash(vec2(line, t)) - 0.5) * 0.06 * s * s;
         uv.y += (hash(vec2(t, 1.7)) - 0.5) * 0.02 * s;
 
-        // RGB split: always a hair, wide during the burst.
-        float split = 0.0012 + 0.025 * s;
+        // RGB split, only during the burst.
+        float split = 0.025 * s;
         vec3 col;
         col.r = picture(uv + vec2(split, 0.0)).r;
         col.g = picture(uv).g;
@@ -97,12 +100,12 @@ export function createCRTMaterial(picture, uvScale) {
         float scan = 1.0 - 0.14 * lineAA * (0.5 - 0.5 * cos(lines * 6.28318));
         col *= scan;
 
-        // Fine grain.
-        col += (hash(vUv * 900.0 + fract(uTime * 7.0) * 50.0) - 0.5) * 0.045;
+        // Fine grain: light at rest (20% below the old 0.045), heavier while switching.
+        col += (hash(vUv * 900.0 + fract(uTime * 7.0) * 50.0) - 0.5) * mix(0.036, 0.09, s);
 
-        // Slight vignette.
+        // Soft vignette: just a gentle falloff, so edge detail survives.
         vec2 v = uv * (1.0 - uv);
-        float vig = pow(clamp(v.x * v.y * 16.0, 0.0, 1.0), 0.22);
+        float vig = mix(1.0, pow(clamp(v.x * v.y * 16.0, 0.0, 1.0), 0.25), 0.4);
         col *= vig;
 
         // Anything the curve pushed past the edge of the tube is black.

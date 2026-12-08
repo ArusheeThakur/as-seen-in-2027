@@ -50,11 +50,15 @@ function squircleShape(w, h, n, segments = 96, clockwise = false) {
 
 /**
  * The CRT glass: a dense grid squashed into a superellipse and bulged forward.
- * UVs stay a clean 0..1 grid so a render target can be mapped onto it later.
+ * UVs are planar (straight from x/y) and normals come from the bulge formula,
+ * so neither the picture nor the shading creases along the grid's diagonals.
  */
-function screenGeometry({ w, h, n, bulge }, seg = 64) {
+function screenGeometry({ w, h, n, bulge }, seg = 96) {
   const g = new THREE.PlaneGeometry(2, 2, seg, seg);
   const p = g.attributes.position;
+  const uv = g.attributes.uv;
+  const nrm = g.attributes.normal;
+  const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i);
     let y = p.getY(i);
@@ -66,8 +70,11 @@ function screenGeometry({ w, h, n, bulge }, seg = 64) {
     }
     const z = bulge * (1 - 0.5 * (x * x + y * y));
     p.setXYZ(i, (x * w) / 2, (y * h) / 2, z);
+    uv.setXY(i, x * 0.5 + 0.5, y * 0.5 + 0.5);
+    // dz/dX = -bulge * x * 2/w, dz/dY = -bulge * y * 2/h
+    v.set((bulge * x * 2) / w, (bulge * y * 2) / h, 1).normalize();
+    nrm.setXYZ(i, v.x, v.y, v.z);
   }
-  g.computeVertexNormals();
   return g;
 }
 
