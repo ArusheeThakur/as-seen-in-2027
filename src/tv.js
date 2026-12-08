@@ -4,16 +4,19 @@ import { PALETTE } from './config.js';
 import { woodTexture, grilleTextures, dialTexture, noiseTexture } from './textures.js';
 
 // Overall proportions (world units ≈ feet; this is a deliberately oversized set).
-const BODY = { w: 4.5, h: 3.1, d: 2.5, r: 0.4 };
+// The front face is laid out from the screen outward: glass -> bezel -> chrome trim,
+// then the wood panel beside it, then an even cream margin to the rounded edges.
+const SCREEN_W = 2.86;
+const SCREEN_H = 2.0;
+const BEZEL = 0.1; // bezel border width around the glass
+const TRIM = BEZEL + 0.04; // chrome ring offset from the glass edge
+const PANEL = { w: 0.7, gap: 0.08 };
+const MARGIN = 0.1; // flat cream between the trim/panel and where the edge starts to round
+const RADIUS = 0.3;
+const FLAT = { x: (SCREEN_W + 2 * TRIM + PANEL.gap + PANEL.w) / 2, y: SCREEN_H / 2 + TRIM }; // usable half-extents
+const BODY = { w: 2 * (FLAT.x + RADIUS + MARGIN), h: 2 * (FLAT.y + RADIUS + MARGIN), d: 2.5, r: RADIUS };
 const LEG_H = 0.5;
-// Front-face layout: everything sits inside the flat area with an even cream margin.
-const MARGIN = 0.15;
-const FLAT = { x: BODY.w / 2 - BODY.r - MARGIN, y: BODY.h / 2 - BODY.r - MARGIN }; // usable half-extents
-const BEZEL = 0.13; // bezel border width around the glass
-const TRIM = BEZEL + 0.05; // chrome ring offset from the glass edge
-const PANEL = { w: 0.6, gap: 0.1 };
-const SCREEN_H = 2 * (FLAT.y - TRIM);
-const SCREEN_W = 2 * FLAT.x - PANEL.w - PANEL.gap - 2 * TRIM;
+const LEG_X = 1.63; // fixed leg placement, independent of body width
 const SCREEN = { w: SCREEN_W, h: SCREEN_H, x: -FLAT.x + TRIM + SCREEN_W / 2, y: 0, bulge: 0.17, n: 4.2 };
 // The glass is cut a little larger than the bezel opening so its edge tucks under it.
 const TUCK = 0.06;
@@ -155,7 +158,7 @@ export function createTV() {
   );
   screen.name = 'screen';
   screen.receiveShadow = true;
-  screen.position.set(SCREEN.x, SCREEN.y, front - 0.07);
+  screen.position.set(SCREEN.x, SCREEN.y, front + 0.005); // corners clear the body face, centre stays behind the bezel lip
   tv.add(screen);
 
   // Black backing inside the tube so nothing behind the glass can show through.
@@ -197,7 +200,7 @@ export function createTV() {
 
     const plate = shadowed(
       new THREE.Mesh(
-        new THREE.CylinderGeometry(0.27, 0.27, 0.02, 64),
+        new THREE.CylinderGeometry(0.31, 0.31, 0.02, 64),
         [brushed, new THREE.MeshStandardMaterial({ map: dialTexture(labels), roughness: 0.35 }), brushed],
       ),
     );
@@ -230,16 +233,16 @@ export function createTV() {
     return g;
   }
 
-  const channelKnob = makeKnob(0.62, ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'], -0.6);
-  const volumeKnob = makeKnob(0.02, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0.9);
+  const channelKnob = makeKnob(0.68, ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'], -0.6);
+  const volumeKnob = makeKnob(-0.02, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0.9);
 
   // Speaker grille: slotted face with a dark cavity behind it.
   const { alpha, bump } = grilleTextures();
   const grille = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.46, 0.64),
+    new THREE.PlaneGeometry(0.54, 0.68),
     new THREE.MeshStandardMaterial({ map: alpha, transparent: true, bumpMap: bump, bumpScale: 2, roughness: 0.6 }),
   );
-  grille.position.set(panelX, -0.62, panelFront + 0.002);
+  grille.position.set(panelX, -0.74, panelFront + 0.002);
   grille.receiveShadow = true;
   tv.add(grille);
 
@@ -297,7 +300,7 @@ export function createTV() {
     [1, 1],
   ].forEach(([sx, sz]) => {
     const leg = new THREE.Group();
-    leg.position.set(sx * (BODY.w / 2 - 0.62), bottom + 0.02, sz * (BODY.d / 2 - 0.5));
+    leg.position.set(sx * LEG_X, bottom + 0.02, sz * (BODY.d / 2 - 0.5));
     const mount = shadowed(new THREE.Mesh(plateGeo, brass));
     leg.add(mount);
     const shaft = new THREE.Group();

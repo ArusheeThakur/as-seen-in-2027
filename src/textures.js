@@ -79,17 +79,17 @@ export function dialTexture(labels) {
   g.strokeStyle = 'rgba(230, 220, 200, 0.35)';
   g.lineWidth = 3;
   g.beginPath();
-  g.arc(cx, cx, 238, 0, Math.PI * 2);
+  g.arc(cx, cx, 246, 0, Math.PI * 2);
   g.stroke();
   g.fillStyle = '#e8dcc2';
-  g.font = '600 46px Georgia, serif';
+  g.font = '700 64px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   labels.forEach((label, i) => {
     const a = (i / labels.length) * Math.PI * 2 - Math.PI / 2;
-    g.fillText(label, cx + Math.cos(a) * 196, cx + Math.sin(a) * 196);
+    g.fillText(label, cx + Math.cos(a) * 184, cx + Math.sin(a) * 184);
     g.save();
-    g.translate(cx + Math.cos(a + Math.PI / labels.length) * 214, cx + Math.sin(a + Math.PI / labels.length) * 214);
+    g.translate(cx + Math.cos(a + Math.PI / labels.length) * 232, cx + Math.sin(a + Math.PI / labels.length) * 232);
     g.rotate(a + Math.PI / labels.length);
     g.fillRect(-7, -1.5, 14, 3);
     g.restore();
