@@ -10,6 +10,8 @@ export function createCRTMaterial(picture, uvScale) {
     uniforms: {
       uPicture: { value: picture },
       uUvScale: { value: uvScale },
+      uDecode: { value: 0 }, // 1 for video: three uploads video frames as-is, so the sRGB decode happens here
+      uFit: { value: new THREE.Vector4(1, 1, 0, 0) }, // picture uv scale (xy) + offset (zw): crops a 4:3 film to the tube
       uTime: { value: 0 },
       uStatic: { value: 0 },
       uCurve: { value: 0.09 },
@@ -26,6 +28,8 @@ export function createCRTMaterial(picture, uvScale) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uPicture;
       uniform vec2 uUvScale;
+      uniform vec4 uFit;
+      uniform float uDecode;
       uniform float uTime;
       uniform float uStatic;
       uniform float uCurve;
@@ -49,7 +53,9 @@ export function createCRTMaterial(picture, uvScale) {
       }
 
       vec3 picture(vec2 uv) {
-        return texture2D(uPicture, uv).rgb;
+        vec3 c = texture2D(uPicture, uv * uFit.xy + uFit.zw).rgb;
+        vec3 lin = mix(pow(c * 0.9478672986 + 0.0521327014, vec3(2.4)), c * 0.0773993808, vec3(lessThanEqual(c, vec3(0.04045))));
+        return mix(c, lin, uDecode);
       }
 
       vec3 snow(vec2 uv, float t) {

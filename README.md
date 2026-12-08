@@ -57,3 +57,4 @@ They share the materials in `accessories/lib/materials.js` (glass, brushed and p
    }
    ```
    Finishes ease across under the static when the channel changes. Environment lighting stays under `lighting`.
+5. **Commercial.** Make it in `commercials/` (Remotion; see `commercials/README.md`) and set `commercial: { src: 'commercials/<name>.mp4', aspect: 4 / 3 }`. It loops on the TV while the channel is on, cropped to the tube, never stretched.

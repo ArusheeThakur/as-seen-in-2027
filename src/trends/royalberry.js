@@ -7,7 +7,8 @@
 
 export const ROYALBERRY = {
   name: 'Royalberry',
-  card: '#5b2a86', // placeholder screen card until the commercial lands
+  card: '#5b2a86', // shown only if the commercial can't play
+  commercial: { src: 'commercials/royalberry.mp4', aspect: 4 / 3 }, // made in commercials/ (Remotion)
   backdrop: '#4a1f3d',
   room: { image: 'rooms/royalberry.png', floorLine: 789 / 941, wallZ: -1.7 },
 

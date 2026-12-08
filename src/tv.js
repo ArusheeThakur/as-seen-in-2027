@@ -397,6 +397,7 @@ export function createTV() {
     glass,
     antennaTips, // used to keep the antennas in frame
     // The glass is cut larger than the bezel opening; this maps picture UVs to the visible part.
+    screenAspect: SCREEN.w / SCREEN.h, // the visible tube, about 1.43:1
     screenUvScale: new THREE.Vector2((SCREEN.w + 2 * TUCK) / SCREEN.w, (SCREEN.h + 2 * TUCK) / SCREEN.h),
     feet: footprints,
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },

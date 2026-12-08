@@ -78,9 +78,12 @@ studio.addContactShadows({
 });
 
 // ---------- broadcast on the CRT ----------
-const broadcast = createBroadcast();
+const broadcast = createBroadcast({ aspect: tv.screenAspect });
 const crt = createCRTMaterial(broadcast.texture, tv.screenUvScale);
+broadcast.bind(crt);
 tv.screen.material = crt;
+// Browsers allow a film's sound only after the viewer interacts: the first click or key turns it on.
+['pointerdown', 'keydown'].forEach((type) => window.addEventListener(type, () => broadcast.unlock(), { once: true, capture: true }));
 
 // ---------- lighting: softbox key, fill, rim ----------
 RectAreaLightUniformsLib.init();
@@ -217,4 +220,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // Handy handles for later stages and for trying backdrop colours in the console.
-window.studio = { scene, camera, renderer, tv, stand, room, accessories, crt, tuner, setBackdrop: studio.setBackdrop };
+window.studio = { scene, camera, renderer, tv, stand, room, accessories, crt, tuner, broadcast, setBackdrop: studio.setBackdrop };
