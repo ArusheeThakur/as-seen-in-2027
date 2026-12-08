@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROYALBERRY } from './trends/royalberry.js';
+import { PLAIDSTRUCK } from './trends/plaidstruck.js';
 
 // Central knobs for the piece. Everything a channel changes lives in its LINEUP
 // entry; BACKDROP is the neutral studio colour.
@@ -118,7 +119,7 @@ const plain = (card, backdrop, ambient, rim) => ({
 
 export const LINEUP = {
   1: ROYALBERRY, // see src/trends/royalberry.js
-  2: plain('#f2a541', '#efd9b6', '#f5e7de', '#fad5b8'),
+  2: PLAIDSTRUCK, // see src/trends/plaidstruck.js
   3: plain('#3f8f6b', '#c6d9cc', '#def5e8', '#bbf8d8'),
   4: plain('#2b59c3', '#c5cde4', '#dee1f5', '#b8c4fa'),
   5: plain('#9b5de5', '#dacde9', '#e6def5', '#d1b8fa'),

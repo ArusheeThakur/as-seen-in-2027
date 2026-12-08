@@ -68,6 +68,36 @@ export function velvet({ color, sheenColor, roughness = 0.92, name = 'velvet' } 
   });
 }
 
+/**
+ * Woven cloth (wool, cotton): matte, with a soft sheen at grazing angles and
+ * a woven bump. map / bumpMap usually come from lib/textiles.js.
+ */
+export function fabric({ map = null, bumpMap = null, bumpScale = 0.6, color = '#ffffff', roughness = 0.88, sheen = 0.6, sheenColor = '#fff1dc', name = 'fabric', ...rest } = {}) {
+  return new THREE.MeshPhysicalMaterial({
+    name,
+    color,
+    map,
+    bumpMap,
+    bumpScale,
+    roughness,
+    sheen,
+    sheenColor: new THREE.Color(sheenColor),
+    sheenRoughness: 0.6,
+    envMapIntensity: 0.5,
+    ...rest,
+  });
+}
+
+/** Painted or vitreous enamel (appliances, clock cases): saturated colour under a satin clearcoat. */
+export function enamel({ color, roughness = 0.3, clearcoat = 0.8, clearcoatRoughness = 0.12, name = 'enamel' } = {}) {
+  return new THREE.MeshPhysicalMaterial({ name, color, roughness, clearcoat, clearcoatRoughness, envMapIntensity: 1 });
+}
+
+/** Turned and polished wood (handles, mallets, bases); a light clearcoat like a waxed finish. */
+export function waxedWood({ color = '#b07a45', roughness = 0.45, clearcoat = 0.35, name = 'wood' } = {}) {
+  return new THREE.MeshPhysicalMaterial({ name, color, roughness, clearcoat, clearcoatRoughness: 0.3, envMapIntensity: 0.8 });
+}
+
 /** Glazed ceramic: coloured body under a glassy clearcoat. */
 export function glazedCeramic({ color, roughness = 0.35, glaze = 1, glazeRoughness = 0.05, name = 'ceramic' } = {}) {
   return new THREE.MeshPhysicalMaterial({

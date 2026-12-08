@@ -6,6 +6,10 @@ import { createGlassVase } from './glass-vase.js';
 import { createMushroomLamp } from './mushroom-lamp.js';
 import { createJewelleryBox } from './jewellery-box.js';
 import { createCherrySculpture } from './cherry-sculpture.js';
+import { createFabricLamp } from './fabric-lamp.js';
+import { createCroquetSet } from './croquet-set.js';
+import { createFoldedTextile } from './folded-textile.js';
+import { createAlarmClock } from './alarm-clock.js';
 
 /**
  * Accessory types. A type is a factory (spec) => { group, ready?, tick?(t, dt) }:
@@ -22,6 +26,10 @@ export const ACCESSORY_TYPES = {
   'mushroom-lamp': createMushroomLamp,
   'jewellery-box': createJewelleryBox,
   'cherry-sculpture': createCherrySculpture,
+  'fabric-lamp': createFabricLamp,
+  'croquet-set': createCroquetSet,
+  'folded-textile': createFoldedTextile,
+  'alarm-clock': createAlarmClock,
 };
 
 const DEG = Math.PI / 180;

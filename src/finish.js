@@ -25,12 +25,17 @@ function installGrain(mat) {
   };
 }
 
-/** Colour that retints a wood texture so its average lands on the target tone (null = as made). */
+/**
+ * Colour that retints a wood texture so its average lands on the target tone (null = as made).
+ * The cap is high enough for painted finishes far from walnut (a teal lacquer needs ~10x
+ * the walnut's blue); turn grain down for those so the texture's noise isn't amplified.
+ */
+const MAX_TINT = 12;
 function tintFor(mat, target) {
   if (!target) return new THREE.Color(1, 1, 1);
   const mean = mat.map.userData.mean;
   const t = new THREE.Color(target);
-  return new THREE.Color(Math.min(1.6, t.r / mean.r), Math.min(1.6, t.g / mean.g), Math.min(1.6, t.b / mean.b));
+  return new THREE.Color(Math.min(MAX_TINT, t.r / mean.r), Math.min(MAX_TINT, t.g / mean.g), Math.min(MAX_TINT, t.b / mean.b));
 }
 
 /**
