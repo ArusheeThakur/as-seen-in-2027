@@ -66,7 +66,7 @@ export const DEFAULT_LIGHTING = {
  * screen and controls are untouched. This is the original cream-and-walnut
  * set; a channel's `finish` overrides any part of it.
  *   body          enamel: { color, roughness, clearcoat, clearcoatRoughness, sheen, sheenColor }
- *   bezel         screen surround: { color, roughness }
+ *   bezel         screen surround: { color, roughness, clearcoat, clearcoatRoughness }
  *   metal         shorthand { color, roughness, clearcoat }: one metal for every
  *                 metal part below (trim, brushed, legs, badge, consoleMetal)
  *   trim          screen trim, knob caps and antenna rods/dome
@@ -81,7 +81,7 @@ export const DEFAULT_LIGHTING = {
  */
 export const CLASSIC_FINISH = {
   body: { color: '#efe2c6', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.2, sheenColor: '#fff4dc' },
-  bezel: { color: '#2b221d', roughness: 0.42 },
+  bezel: { color: '#2b221d', roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3 },
   trim: { color: '#d9d9d6', roughness: 0.16 },
   brushed: { color: '#c4c3bf', roughness: 0.32 },
   legs: { color: '#e2b35c', roughness: 0.2, clearcoat: 0.8, emissive: '#5a370c', glow: 0.45 },

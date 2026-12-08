@@ -22,8 +22,8 @@ export const ROYALBERRY = {
 
   // TV and console colourway (see CLASSIC_FINISH in config.js for every field).
   finish: {
-    body: { color: '#572354', roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.25, sheenColor: '#c27bb3' }, // lacquered plum enamel
-    bezel: { color: '#32182E', roughness: 0.38 }, // near-black aubergine
+    body: { color: '#572354', roughness: 0.3, clearcoat: 0.82, clearcoatRoughness: 0.14, sheen: 0.25, sheenColor: '#c27bb3' }, // lacquered plum enamel, satin-soft highlights
+    bezel: { color: '#1a0b18', roughness: 0.55, clearcoat: 0.12, clearcoatRoughness: 0.45 }, // near-black aubergine, low sheen so it frames the picture
     metal: { color: '#B89B62', roughness: 0.3, clearcoat: 0.15 }, // aged antique brass, softly brushed
     panelWood: { color: '#43241F', grain: 0.8 }, // darker walnut, subtler grain
     dial: { face: '#1c0f1a', ink: '#efe3c8' }, // warm ivory numerals
@@ -78,11 +78,12 @@ export const ROYALBERRY = {
         transmission: 0.7,
         roughness: 0.3,
         thickness: 0.25,
-        warmth: 0.09, // amber glow through the glass
+        warmth: 0.14, // amber glow through the glass
       },
       brass: { color: '#a8772f', roughness: 0.22, anisotropy: 0.5 },
-      light: { color: '#ffae5c', intensity: 1, distance: 3.2 }, // intensity scales the light, bulb and pool together
+      light: { color: '#ffae5c', intensity: 1.3, distance: 3.6 }, // intensity scales the light, bulb and pool together
       glow: { opacity: 0.45, size: 1.4 }, // kept within the console top
+      halo: { opacity: 0.78, size: 2.4 }, // soft warm glow in the air around the shade
       shadow: { size: [0.8, 0.8], opacity: 0.8 },
     },
 
@@ -93,10 +94,10 @@ export const ROYALBERRY = {
       slot: 'shelf-left',
       position: [0.05, 0, 0.1],
       rotation: [0, 11, 0],
-      size: [0.78, 0.33, 0.5],
+      size: [0.94, 0.4, 0.6],
       velvet: { color: '#4a0b1c', sheenColor: '#a3405c' },
       gold: { color: '#c9a25a' },
-      shadow: { size: [1.0, 0.72], opacity: 0.8 },
+      shadow: { size: [1.2, 0.86], opacity: 0.8 },
     },
 
     // D. Glazed ceramic cherries with antique-brass stems on a plum tray.
@@ -106,7 +107,8 @@ export const ROYALBERRY = {
       slot: 'shelf-right',
       position: [0.2, 0, 0.15],
       rotation: [0, -18, 0],
-      scale: 1,
+      scale: 1.22,
+      knot: 0.42, // stems meet lower, so the larger piece still clears the shelf above
       cherries: ['#b3122e', '#9e0d27', '#c21c37'],
       tray: '#3b1531',
       brass: { color: '#9c7332' },

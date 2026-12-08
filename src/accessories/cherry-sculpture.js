@@ -9,6 +9,7 @@ import { turnedGeometry, fruitGeometry, stemGeometry, petalGeometry } from './li
  *   cherries  colours, one per cherry (2 or 3), e.g. ['#b3122e', '#a10f2a', '#c01a34']
  *   tray      tray glaze colour (null for no tray)
  *   brass     { color, roughness, anisotropy }
+ *   knot      height where the stems meet (default 0.48); lower it when scaling up
  * Base at y = 0; about 0.62 across and 0.55 tall at scale 1 (the shelf has 0.75 clear).
  */
 export function createCherrySculpture(spec) {
@@ -54,7 +55,7 @@ export function createCherrySculpture(spec) {
   });
 
   // Stems: curving up from each dimple to a shared knot.
-  const knot = new THREE.Vector3(0.03, 0.48, -0.04);
+  const knot = new THREE.Vector3(0.03, spec.knot ?? 0.48, -0.04);
   tops.forEach((p, i) => {
     const bow = new THREE.Vector3((p.x - knot.x) * 0.55, 0, (p.z - knot.z) * 0.4);
     const pts = [p, p.clone().add(new THREE.Vector3(0, 0.07, 0)), p.clone().lerp(knot, 0.6).add(bow).add(new THREE.Vector3(0, 0.02 * i, 0)), knot];

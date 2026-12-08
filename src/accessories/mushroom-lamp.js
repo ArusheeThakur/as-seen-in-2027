@@ -14,6 +14,7 @@ const glowMap = glowTexture();
  *   brass  { color, roughness, anisotropy }
  *   light  { color, intensity (1 = default), distance } - the bulb, its point light and the pool on the wood
  *   glow   { opacity, size } - the warm pool of light on the surface below
+ *   halo   { opacity, size } - soft glow in the air around the shade (false for none)
  * Base at y = 0; about 1.25 tall and 1.05 across the shade at scale 1.
  */
 export function createMushroomLamp(spec) {
@@ -114,6 +115,27 @@ export function createMushroomLamp(spec) {
   pool.position.y = 0.004;
   pool.renderOrder = 2;
   group.add(pool);
+
+  // Halo: the lit glass blooming softly into the room around the shade.
+  if (spec.halo !== false) {
+    const haloCfg = { opacity: 0.75, size: 2.4, ...spec.halo };
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        name: 'halo',
+        map: glowMap,
+        color: light.color,
+        transparent: true,
+        opacity: haloCfg.opacity * Math.min(1.5, light.intensity),
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    halo.scale.setScalar(haloCfg.size);
+    halo.position.y = 0.95;
+    halo.renderOrder = 3;
+    group.add(halo);
+  }
 
   return { group };
 }
