@@ -194,3 +194,66 @@ export function click(t, at, { gain = 0.18, pan: p = 0, freq = 3100 } = {}) {
     }
   });
 }
+
+// ---------- Woodland voices (Moss Boss). Tails wrap round like the jazz voices.
+
+/** A water droplet: a short sine whose pitch rises as it rings ("plip"). */
+export function droplet(t, at, { freq = 1300, gain = 0.1, pan: p = 0, decay = 0.045, rise = 0.7 } = {}) {
+  const start = Math.round(at * RATE);
+  const len = Math.round(decay * 7 * RATE);
+  let ph = 0;
+  for (let i = 0; i < len; i++) {
+    const time = i / RATE;
+    const f = freq * (1 + rise * (1 - Math.exp(-time / 0.02)));
+    ph += (2 * Math.PI * f) / RATE;
+    const env = Math.min(1, time / 0.0015) * Math.exp(-time / decay);
+    put(t, start + i, Math.sin(ph) * env * gain, p);
+  }
+}
+
+/**
+ * A small songbird phrase: a few quick syllables, each a fast pitch sweep with
+ * a flutter, at a seeded rhythm. `base` sets the voice (Hz).
+ */
+export function birdcall(t, at, { base = 3200, syllables = 4, gain = 0.05, pan: p = 0, seed = 3 } = {}) {
+  const rnd = seeded(seed);
+  let when = at;
+  for (let k = 0; k < syllables; k++) {
+    const dur = 0.05 + rnd() * 0.07;
+    const from = base * (0.85 + rnd() * 0.3);
+    const to = from * (rnd() > 0.5 ? 1.35 + rnd() * 0.3 : 0.7 + rnd() * 0.15);
+    const start = Math.round(when * RATE);
+    const len = Math.round(dur * RATE);
+    let ph = 0;
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      const f = from + (to - from) * Math.sin((u * Math.PI) / 2) + Math.sin(i / RATE * 2 * Math.PI * 38) * from * 0.04;
+      ph += (2 * Math.PI * f) / RATE;
+      const env = Math.sin(Math.PI * u) ** 1.5;
+      put(t, start + i, (Math.sin(ph) + 0.15 * Math.sin(2 * ph)) * env * gain * (k === syllables - 1 ? 0.8 : 1), p);
+    }
+    when += dur + 0.03 + rnd() * 0.08;
+  }
+}
+
+/** Leaves rustling through the whole track: band-passed noise in soft gusts that repeat over the loop. */
+export function rustle(t, { gain = 0.05, seed = 13, gusts = [[1.2, 1.6], [4.0, 2.2], [7.3, 1.8]], floor = 0.18 } = {}) {
+  [[-0.5, 2600, seed], [0.5, 3400, seed + 7]].forEach(([p, centre, sd]) => {
+    bandNoise(t, 0, t.seconds, {
+      gain,
+      pan: p,
+      centre,
+      q: 1.2,
+      seed: sd,
+      env: (u, time) => {
+        let e = floor;
+        for (const [c, w] of gusts) {
+          // distance on the loop, so a gust near the end continues at the start
+          const d = Math.min(Math.abs(time - c), t.seconds - Math.abs(time - c));
+          e += Math.exp(-((d / (w / 2)) ** 2)) * (0.8 + 0.2 * Math.sin(time * 23 + sd));
+        }
+        return e;
+      },
+    });
+  });
+}

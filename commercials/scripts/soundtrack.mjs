@@ -1,6 +1,6 @@
 // Procedural soundtracks for the commercials. `npm run sound` writes each one
 // into public/<channel>/ before rendering. Cue times match the storyboard.
-import { track, bed, chime, whoosh, swell, writeWav, midi, pluck, vibe, brush, tick, click } from './lib/synth.mjs';
+import { track, bed, chime, whoosh, swell, writeWav, midi, pluck, vibe, brush, tick, click, droplet, birdcall, rustle } from './lib/synth.mjs';
 
 function royalberry() {
   const t = track(10);
@@ -83,7 +83,48 @@ function plaidstruck() {
   return t;
 }
 
+// Moss Boss: an intimate woodland: leaves in gusts, a few birds, dew dripping,
+// a soft open-fifth bed and a sparse kalimba-like motif. A glass chime as the
+// terrarium is revealed (5.4 s). Bed and rustle repeat exactly over 10 s.
+function mossboss() {
+  const t = track(10);
+  bed(t, [
+    { freq: 98, amp: 0.8, pan: 0 }, // G2
+    { freq: 146.8, amp: 0.5, pan: -0.3, swell: 1, phase: 1 }, // D3
+    { freq: 220, amp: 0.25, pan: 0.35, swell: 2, phase: 2 }, // A3
+    { freq: 293.7, amp: 0.14, pan: -0.5, swell: 1, phase: 3 }, // D4
+  ], { gain: 0.07, wobble: 0.35 });
+  rustle(t, { gain: 0.05 });
+  // Kalimba-ish motif (G major pentatonic), vibes with no tremolo, very soft.
+  [[74, 0.4], [79, 1.0], [76, 1.6], [71, 3.2], [74, 3.8], [72, 4.4], [79, 6.4], [81, 7.0], [83, 8.3], [79, 8.9]].forEach(([m, at], k) =>
+    vibe(t, at, { freq: midi(m), gain: 0.05, decay: 0.7, depth: 0, pan: -0.4 + (k % 4) * 0.25 }),
+  );
+  // Dew: drips in the macro, a few later.
+  [[0.3, 1500, -0.3], [0.95, 1900, 0.4], [1.55, 1250, 0.1], [2.9, 1700, -0.5], [4.2, 1400, 0.5], [6.6, 1800, -0.2], [9.1, 1600, 0.3]].forEach(([at, fr, p], k) =>
+    droplet(t, at, { freq: fr, gain: 0.09 - k * 0.004, pan: p }),
+  );
+  // Birds across the woodland section, one answering on the end card.
+  birdcall(t, 2.3, { base: 3400, syllables: 4, gain: 0.045, pan: -0.6, seed: 5 });
+  birdcall(t, 3.35, { base: 2700, syllables: 3, gain: 0.035, pan: 0.6, seed: 9 });
+  birdcall(t, 4.25, { base: 3900, syllables: 5, gain: 0.03, pan: -0.2, seed: 21 });
+  birdcall(t, 8.7, { base: 3300, syllables: 3, gain: 0.03, pan: 0.5, seed: 33 });
+  // 1.6 s and 4.5 s: soft air as the woodland opens and as we pull back.
+  whoosh(t, 1.55, { dur: 0.9, gain: 0.08, from: 0.2, to: -0.3, low: 300, high: 1800, seed: 61 });
+  whoosh(t, 4.45, { dur: 1.1, gain: 0.1, from: -0.4, to: 0.4, low: 250, high: 1600, seed: 67 });
+  // 5.4 s: the terrarium reveal: a glass chime, and its answer as the light crosses the glass.
+  chime(t, 5.35, { freq: 1567.9, gain: 0.09, decay: 1.6, pan: -0.1 });
+  chime(t, 5.8, { freq: 2349.3, gain: 0.045, decay: 1.2, pan: 0.3 });
+  swell(t, 5.2, { freq: 98, gain: 0.16, attack: 0.5, decay: 1.4, dur: 3.5 });
+  // 8.3 s: the tagline, a light two-note chime; 9.3 s: the push into the moss.
+  chime(t, 8.3, { freq: midi(91), gain: 0.04, decay: 0.8, pan: -0.2, partials: [1, 2.76, 5.4] });
+  chime(t, 8.6, { freq: midi(95), gain: 0.035, decay: 0.8, pan: 0.2, partials: [1, 2.76, 5.4] });
+  whoosh(t, 9.3, { dur: 0.65, gain: 0.08, from: 0.4, to: -0.2, low: 300, high: 2000, seed: 71 });
+  return t;
+}
+
 const r = writeWav(royalberry(), 'public/royalberry/royalberry-soundtrack.wav', -4);
 console.log('royalberry soundtrack written', r);
 const p = writeWav(plaidstruck(), 'public/plaidstruck/plaidstruck-soundtrack.wav', -4);
 console.log('plaidstruck soundtrack written', p);
+const m = writeWav(mossboss(), 'public/mossboss/mossboss-soundtrack.wav', -4);
+console.log('mossboss soundtrack written', m);

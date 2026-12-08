@@ -7,7 +7,8 @@
 
 export const MOSSBOSS = {
   name: 'Moss Boss',
-  card: '#4f6a3a', // shown only if there's no commercial (Part B adds it)
+  card: '#4f6a3a', // shown only if there's no commercial
+  commercial: { src: 'commercials/mossboss.mp4', aspect: 4 / 3 }, // see commercials/src/mossboss
   backdrop: '#2c3a26',
   room: { image: 'rooms/mossboss.jpg', floorLine: 791 / 941, wallZ: -1.7 },
 
