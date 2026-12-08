@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { LINEUP, asset } from './config.js';
 
 /**
@@ -7,7 +8,30 @@ import { LINEUP, asset } from './config.js';
  * crossfaded in during the static), the studio colour, a light tint, and the
  * colours of the books and lamp.
  */
-export function createRoom({ scene, renderer, studio, lights, stand }) {
+export function createRoom({ scene, renderer, studio, lights, accessories }) {
+  // ---------- tinted environment reflections ----------
+  // The studio reflection environment with its light panels and walls pulled
+  // toward the channel's reflection colour, so glossy cream, walnut and metals
+  // pick up a hint of the room. One PMREM per channel, cached.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envCache = new Map();
+  function envFor(ch) {
+    if (envCache.has(ch)) return envCache.get(ch);
+    const { color, strength } = LINEUP[ch].reflections;
+    const tint = new THREE.Color('#ffffff').lerp(new THREE.Color(color), strength);
+    const room = new RoomEnvironment();
+    room.traverse((o) => {
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.color.multiply(tint);
+      }
+    });
+    const tex = pmrem.fromScene(room, 0.04).texture;
+    room.traverse((o) => o.isMesh && (o.geometry.dispose(), o.material.dispose()));
+    envCache.set(ch, tex);
+    return tex;
+  }
+
   // ---------- full-screen backdrop image ----------
   const imageAspect = 1672 / 941;
   // Where the wall meets the floor in the image, as a fraction from the top.
@@ -113,7 +137,6 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
     tweens.forEach((t) => t.kill());
     tweens = [];
     const c = LINEUP[ch];
-    const acc = c.accessories;
     const dur = instant ? 0 : 1;
     const to = (target, vars) => tweens.push(gsap.to(target, { duration: dur, ease: 'power2.inOut', ...vars }));
     const toColor = (color, value) => {
@@ -149,13 +172,11 @@ export function createRoom({ scene, renderer, studio, lights, stand }) {
     toColor(lights.fill.color, fillBase.clone().lerp(ambient, 0.35));
     lights.rims.forEach((r) => toColor(r.color, rim));
 
-    // Accessories.
-    stand.materials.books.forEach((m, i) => toColor(m.color, acc.books[i % acc.books.length]));
-    toColor(stand.materials.shade.color, acc.lampShade);
-    toColor(stand.materials.shade.emissive, acc.lampGlow);
-    toColor(stand.lampLight.color, acc.lampGlow);
-    toColor(stand.materials.glow.color, acc.lampGlow);
-    toColor(stand.materials.vase.color, acc.vase);
+    // Reflections swap under cover of the static burst.
+    scene.environment = envFor(ch);
+
+    // Accessories: same pieces recolour smoothly; different pieces are swapped in.
+    accessories.apply(c.accessories, { toColor });
   }
 
   return { apply, floorLineNdc, setAspect };

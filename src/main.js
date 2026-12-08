@@ -10,6 +10,7 @@ import { createStudio } from './studio.js';
 import { createTV } from './tv.js';
 import { createStand } from './stand.js';
 import { createRoom } from './room.js';
+import { createAccessories } from './accessories/index.js';
 
 const canvas = document.getElementById('stage');
 
@@ -68,7 +69,6 @@ studio.addContactShadows({
   footSize: 0.5,
   footOpacity: 1,
 });
-studio.addContactShadows({ feet: stand.props, y: stand.size.top, footOpacity: 0.6 });
 
 // ---------- broadcast on the CRT ----------
 const broadcast = createBroadcast();
@@ -105,7 +105,8 @@ rimLeft.position.set(-6, 5, -7);
 scene.add(rim, rimLeft);
 
 // ---------- room + tuner ----------
-const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, stand });
+const accessories = createAccessories(stand);
+const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, accessories });
 room.apply(START_CHANNEL, { instant: true });
 if (params.get('bg')) studio.setBackdrop(startBg);
 const tuner = createTuner({
@@ -203,4 +204,4 @@ renderer.setAnimationLoop(() => {
 });
 
 // Handy handles for later stages and for trying backdrop colours in the console.
-window.studio = { scene, camera, renderer, tv, stand, room, crt, tuner, setBackdrop: studio.setBackdrop };
+window.studio = { scene, camera, renderer, tv, stand, room, accessories, crt, tuner, setBackdrop: studio.setBackdrop };
