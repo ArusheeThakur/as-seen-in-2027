@@ -111,12 +111,20 @@ export function createStand() {
     group,
     feet: footprints,
     size: { w: W, d: D, top: STAND_TOP },
-    // Named places accessories stand (stand-local; the stand sits at the origin).
+    // Named places for channel accessories (stand-local; the stand sits at the
+    // origin, x right, y up, z toward the camera). Each is the centre of a free
+    // patch of surface; an accessory's position is an offset from it.
+    //   top-*    on the cabinet tops either side of the TV: ~1.5 wide, ~2.0 deep.
+    //            The TV body overhangs the inner ~0.2, so nudge tall pieces
+    //            outboard (x away from the TV) to keep them off its silhouette.
+    //   shelf-*  on the open shelf: ~1.4 wide each, ~2.0 deep, 0.75 clear height.
     slots: {
-      'top-left': new THREE.Vector3(-(W / 2 - 0.8), STAND_TOP, 0.1),
-      'top-right': new THREE.Vector3(W / 2 - 0.78, STAND_TOP, 0.15),
+      'top-left': new THREE.Vector3(-(W / 2 - CAB_W / 2), STAND_TOP, 0.1),
+      'top-right': new THREE.Vector3(W / 2 - CAB_W / 2, STAND_TOP, 0.1),
       'shelf-left': new THREE.Vector3(-(midW / 2 - 0.95), LEG_H + SLAB, 0.2),
-      'shelf-right': new THREE.Vector3(midW / 2 - 0.85, LEG_H + SLAB, 0.25),
+      'shelf-center': new THREE.Vector3(0, LEG_H + SLAB, 0.2),
+      'shelf-right': new THREE.Vector3(midW / 2 - 0.95, LEG_H + SLAB, 0.2),
     },
+    shelfHeight: BODY_H - 2 * SLAB,
   };
 }

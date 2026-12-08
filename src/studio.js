@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { contactShadowTexture } from './textures.js';
+import { shadowDecal } from './shadows.js';
 
 /**
  * Seamless cyclorama: a floor that sweeps up into a back wall with no seam.
@@ -64,15 +64,10 @@ export function createStudio(scene, color) {
 
   // Soft contact shadows (no shadow map): a faint pool under the whole set,
   // with darker spots where each foot meets the floor.
-  const shadowTex = contactShadowTexture();
   function blob(x, z, w, d, opacity, y) {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, d),
-      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false }),
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
-    m.renderOrder = 1;
+    const m = shadowDecal(w, d, opacity, y);
+    m.position.x = x;
+    m.position.z = z;
     group.add(m);
     return m;
   }

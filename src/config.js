@@ -1,5 +1,5 @@
-// Central knobs for the piece. Each channel sets its own backdrop (see LINEUP);
-// BACKDROP is the neutral studio colour.
+// Central knobs for the piece. Everything a channel changes lives in its LINEUP
+// entry; BACKDROP is the neutral studio colour.
 // You can also try colours live: add ?bg=c8d6c1 to the URL, or call
 // window.studio.setBackdrop('#c8d6c1') from the console.
 export const BACKDROP = '#d9b8ad';
@@ -15,160 +15,98 @@ export const PALETTE = {
 // Resolve a file in /public so it works under the GitHub Pages subpath.
 export const asset = (path) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
 
-// Channel line-up. Everything a channel changes lives in its own entry:
-//   card        placeholder colour card on the screen
-//   backdrop    studio colour (seen when there's no room image)
-//   room        optional full-screen room image in /public (null = colour studio)
-//   ambient     ambient (hemisphere) light colour
-//   rim         rim light colour (edges of the TV, stand and props)
-//   reflections tint mixed into the environment reflections (TV, walnut, metals)
-//   accessories which accessories stand in which slot, with their colours
-//               (types live in src/accessories/; slots: top-left, top-right,
-//               shelf-left, shelf-right)
-// The standard accessory set, recoloured per channel. A trend can instead list
-// its own accessories (see channel 1) to swap pieces or change materials.
-const standardSet = ({ books, lampShade, lampGlow, vase }) => [
-  { type: 'vase', slot: 'top-left', tint: vase, flowers: { petals: '#f7f5f0', stems: '#5d7f57', count: 3 } },
-  { type: 'lamp', slot: 'top-right', shade: lampShade, glow: lampGlow },
-  {
-    type: 'books',
-    slot: 'shelf-left',
-    books: [
-      { cover: books[0], title: 'Trend Report' },
-      { cover: books[2], title: 'Colour Theory', ink: books[0] },
-      { cover: books[1], title: 'As Seen in 2027' },
-    ],
-  },
-  { type: 'glass', slot: 'shelf-right', tint: vase },
-];
+/**
+ * The format every room image is generated to, so the 3D TV and console land
+ * in the same place in every room:
+ *   - 16:9 (e.g. 2560 x 1440), eye-level, straight-on, one-point perspective
+ *   - the wall meets the floor at floorLine (fraction of the height from the top)
+ *   - a clear area around the centre for the set: roughly the middle 50% of the
+ *     width, from ~22% down to the floor line, plus floor space in front of it
+ * Images are cover-fit (never stretched). On very wide screens the crop keeps
+ * the floor line where it is; on tall screens the sides are cropped.
+ */
+export const ROOM_FORMAT = {
+  aspect: 16 / 9,
+  floorLine: 745 / 941,
+};
+
+/**
+ * The lighting rig, per channel. Colours are hex; intensities multiply the base
+ * rig (1 = as tuned in main.js). Any field a channel leaves out uses these.
+ *   ambient      soft light from the whole room (hemisphere; its ground is a darker shade)
+ *   key          main soft key from the upper left (directional + softbox: the gloss streak)
+ *   fill         gentle fill from the right
+ *   rim          edge light from behind, on the TV, console and accessories
+ *   shadows      strength of every contact shadow (TV, console, accessories)
+ *   reflections  colour mixed into the reflections on the gloss, walnut and metals
+ */
+export const DEFAULT_LIGHTING = {
+  ambient: { color: '#fff6ee', intensity: 1 },
+  key: { color: '#fff3e4', intensity: 1 },
+  fill: { color: '#ffe9e0', intensity: 1 },
+  rim: { color: '#ffffff', intensity: 1 },
+  shadows: 1,
+  reflections: { color: '#ffffff', strength: 0 },
+};
+
+/**
+ * Channel line-up. One entry per dial position:
+ *   name         trend name
+ *   card         placeholder colour card on the screen (until the commercials land)
+ *   backdrop     studio colour, seen when there's no room image
+ *   room         room image in /public, made to ROOM_FORMAT (null = colour studio)
+ *   lighting     overrides of DEFAULT_LIGHTING
+ *   accessories  this channel's own 3D pieces on the console and shelf
+ *                (see src/accessories/index.js for the fields), e.g.
+ *                { type: 'model', src: 'accessories/x.glb', slot: 'top-left',
+ *                  position: [0.1, 0, 0], rotation: [0, -20, 0], scale: 1.2,
+ *                  materials: { '*': { color: '#d8c3a5', roughness: 0.6 } },
+ *                  animation: { type: 'sway' } }
+ *                Left empty until each trend's pieces are designed.
+ */
+const plain = (card, backdrop, ambient, rim) => ({
+  card,
+  backdrop,
+  room: null,
+  lighting: { ambient: { color: ambient }, rim: { color: rim }, reflections: { color: rim, strength: 0.25 } },
+  accessories: [],
+});
 
 export const LINEUP = {
-  // Test channel with a room image.
+  // Test channel: checks the room image, lighting and alignment pipeline.
   1: {
-    name: 'Cool Blue',
+    name: 'Cool Blue (test)',
     card: '#3d6fb6',
     backdrop: '#b9c9e2',
     room: 'rooms/cool-blue.png',
-    ambient: '#a9c2ff',
-    rim: '#7fa6ff',
-    reflections: { color: '#7fa6ff', strength: 0.45 },
-    accessories: [
-      {
-        type: 'vase',
-        slot: 'top-left',
-        tint: '#a8c4f0',
-        flowers: { petals: '#eef4ff', stems: '#5d7f57', count: 3 },
-      },
-      { type: 'lamp', slot: 'top-right', shade: '#f3f1ec', glow: '#ffc98a' },
-      {
-        type: 'books',
-        slot: 'shelf-left',
-        books: [
-          { cover: '#2f4f86', title: 'Cool Blue' },
-          { cover: '#e9eef6', title: 'Colour Theory', ink: '#2f4f86' },
-          { cover: '#5b7fb8', title: 'Trends 2027' },
-        ],
-      },
-      { type: 'glass', slot: 'shelf-right', tint: '#c9dcff' },
-    ],
+    lighting: {
+      ambient: { color: '#a9c2ff' },
+      key: { color: '#f7eee7' },
+      fill: { color: '#e6dceb' },
+      rim: { color: '#7fa6ff' },
+      reflections: { color: '#7fa6ff', strength: 0.45 },
+    },
+    accessories: [],
   },
-  2: {
-    card: '#f2a541',
-    backdrop: '#efd9b6',
-    room: null,
-    ambient: '#f5e7de',
-    rim: '#fad5b8',
-    reflections: { color: '#fad5b8', strength: 0.25 },
-    accessories: standardSet({ books: ['#bd8a55', '#eeb277', '#efe6d2'], lampShade: '#f4e4cf', lampGlow: '#ffcf96', vase: '#f5e4d8' }),
-  },
-  3: {
-    card: '#3f8f6b',
-    backdrop: '#c6d9cc',
-    room: null,
-    ambient: '#def5e8',
-    rim: '#bbf8d8',
-    reflections: { color: '#bbf8d8', strength: 0.25 },
-    accessories: standardSet({ books: ['#55bd8e', '#78eeb7', '#efe6d2'], lampShade: '#eae3d0', lampGlow: '#ffcf96', vase: '#d8f5e5' }),
-  },
-  4: {
-    card: '#2b59c3',
-    backdrop: '#c5cde4',
-    room: null,
-    ambient: '#dee1f5',
-    rim: '#b8c4fa',
-    reflections: { color: '#b8c4fa', strength: 0.25 },
-    accessories: standardSet({ books: ['#556cbd', '#7791ee', '#efe6d2'], lampShade: '#e9e1d6', lampGlow: '#ffcf96', vase: '#d8ddf5' }),
-  },
-  5: {
-    card: '#9b5de5',
-    backdrop: '#dacde9',
-    room: null,
-    ambient: '#e6def5',
-    rim: '#d1b8fa',
-    reflections: { color: '#d1b8fa', strength: 0.25 },
-    accessories: standardSet({ books: ['#8355bd', '#aa77ee', '#efe6d2'], lampShade: '#ede1d9', lampGlow: '#ffcf96', vase: '#e2d8f5' }),
-  },
-  6: {
-    card: '#f15bb5',
-    backdrop: '#efc8dc',
-    room: null,
-    ambient: '#f5dee9',
-    rim: '#fab8da',
-    reflections: { color: '#fab8da', strength: 0.25 },
-    accessories: standardSet({ books: ['#bd5591', '#ee77ba', '#efe6d2'], lampShade: '#f4e1d5', lampGlow: '#ffcf96', vase: '#f5d8e6' }),
-  },
-  7: {
-    card: '#00a6a6',
-    backdrop: '#c0dcd9',
-    room: null,
-    ambient: '#def5f5',
-    rim: '#b8fafa',
-    reflections: { color: '#b8fafa', strength: 0.25 },
-    accessories: standardSet({ books: ['#55bdbd', '#77eeee', '#efe6d2'], lampShade: '#e9e4d4', lampGlow: '#ffcf96', vase: '#d8f5f5' }),
-  },
-  8: {
-    card: '#7a3e2b',
-    backdrop: '#d9c2b6',
-    room: null,
-    ambient: '#f5e1de',
-    rim: '#fac4b8',
-    reflections: { color: '#fac4b8', strength: 0.25 },
-    accessories: standardSet({ books: ['#bd6c55', '#ee9077', '#efe6d2'], lampShade: '#ebe0ce', lampGlow: '#ffcf96', vase: '#f5ddd8' }),
-  },
-  9: {
-    card: '#b5c22c',
-    backdrop: '#dfe1bf',
-    room: null,
-    ambient: '#f1f5de',
-    rim: '#f2fab8',
-    reflections: { color: '#f2fab8', strength: 0.25 },
-    accessories: standardSet({ books: ['#b2bd55', '#e1ee77', '#efe6d2'], lampShade: '#efe6ce', lampGlow: '#ffcf96', vase: '#f1f5d8' }),
-  },
-  10: {
-    card: '#1f2a44',
-    backdrop: '#c4c7d0',
-    room: null,
-    ambient: '#dee3f5',
-    rim: '#bfccf6',
-    reflections: { color: '#bfccf6', strength: 0.25 },
-    accessories: standardSet({ books: ['#5f7ab9', '#82a0e9', '#efe6d2'], lampShade: '#e9e0cf', lampGlow: '#ffcf96', vase: '#d8dff5' }),
-  },
-  11: {
-    card: '#ff8c61',
-    backdrop: '#f3d3c3',
-    room: null,
-    ambient: '#f5e2de',
-    rim: '#fac5b8',
-    reflections: { color: '#fac5b8', strength: 0.25 },
-    accessories: standardSet({ books: ['#bd6f55', '#ee9377', '#efe6d2'], lampShade: '#f5e3d0', lampGlow: '#ffcf96', vase: '#f5ddd8' }),
-  },
-  12: {
-    card: '#6c4675',
-    backdrop: '#d6c5d7',
-    room: null,
-    ambient: '#efdef4',
-    rim: '#e8c5f2',
-    reflections: { color: '#e8c5f2', strength: 0.25 },
-    accessories: standardSet({ books: ['#a56db2', '#d292e1', '#efe6d2'], lampShade: '#ebe0d1', lampGlow: '#ffcf96', vase: '#eddaf3' }),
-  },
+  2: plain('#f2a541', '#efd9b6', '#f5e7de', '#fad5b8'),
+  3: plain('#3f8f6b', '#c6d9cc', '#def5e8', '#bbf8d8'),
+  4: plain('#2b59c3', '#c5cde4', '#dee1f5', '#b8c4fa'),
+  5: plain('#9b5de5', '#dacde9', '#e6def5', '#d1b8fa'),
+  6: plain('#f15bb5', '#efc8dc', '#f5dee9', '#fab8da'),
+  7: plain('#00a6a6', '#c0dcd9', '#def5f5', '#b8fafa'),
+  8: plain('#7a3e2b', '#d9c2b6', '#f5e1de', '#fac4b8'),
+  9: plain('#b5c22c', '#dfe1bf', '#f1f5de', '#f2fab8'),
+  10: plain('#1f2a44', '#c4c7d0', '#dee3f5', '#bfccf6'),
+  11: plain('#ff8c61', '#f3d3c3', '#f5e2de', '#fac5b8'),
+  12: plain('#6c4675', '#d6c5d7', '#efdef4', '#e8c5f2'),
 };
+
+/** A channel's lighting with the defaults filled in. */
+export function lightingFor(ch) {
+  const l = LINEUP[ch].lighting ?? {};
+  const merged = {};
+  Object.entries(DEFAULT_LIGHTING).forEach(([k, v]) => {
+    merged[k] = typeof v === 'object' ? { ...v, ...l[k] } : (l[k] ?? v);
+  });
+  return merged;
+}

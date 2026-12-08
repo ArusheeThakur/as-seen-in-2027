@@ -241,23 +241,7 @@ export function walnutTextures() {
   return { map, roughness };
 }
 
-/** Fine horizontal page edges for book blocks. */
-export function pageEdgesTexture() {
-  const [c, g] = canvas(64, 256);
-  g.fillStyle = '#efe6d2';
-  g.fillRect(0, 0, 64, 256);
-  const rand = seeded(5);
-  for (let y = 0; y < 256; y += 2) {
-    g.fillStyle = `rgba(120, 100, 70, ${0.1 + rand() * 0.25})`;
-    g.fillRect(0, y, 64, 1);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-/** Soft radial light pool (white; tinted by the material colour). */
+/** Soft radial light pool (white; tinted by the material colour). Handy for lamp glows on the console. */
 export function glowTexture() {
   const [c, g] = canvas(256, 256);
   const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);

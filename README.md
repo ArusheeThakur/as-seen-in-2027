@@ -13,3 +13,26 @@ npm run dev
 - Backdrop colour: `BACKDROP` in `src/config.js` (or `?bg=c8d6c1` in the URL).
 - The TV screen is its own mesh (`window.studio.tv.screen`) with clean 0–1 UVs, ready for a render target.
 - Pushing to `main` builds and deploys to GitHub Pages.
+
+## Adding a trend channel
+
+Everything a channel changes lives in its `LINEUP` entry in `src/config.js`.
+
+1. **Room image.** Put the image in `public/rooms/` and set `room: 'rooms/<name>.png'`. Make it to `ROOM_FORMAT`:
+   - 16:9 (e.g. 2560 × 1440), eye level, straight on.
+   - The wall meets the floor 79% of the way down.
+   - The middle of the frame is left clear for the TV and console.
+
+   Images are cover-fit and never stretched. The room crossfades in under the static.
+2. **Lighting.** Set `lighting` with any of `ambient`, `key`, `fill` and `rim` (each `{ color, intensity }`), plus `shadows` and `reflections`. Intensities multiply the base rig, so 1 means unchanged. Anything you leave out uses `DEFAULT_LIGHTING`.
+3. **Accessories.** List the trend's own pieces in `accessories`, e.g.
+   ```js
+   { type: 'model', src: 'accessories/vase.glb', slot: 'top-left',
+     position: [-0.1, 0, 0], rotation: [0, 20, 0], scale: 1.2,
+     materials: { '*': { color: '#d8c3a5', roughness: 0.6 } },
+     animation: { type: 'sway' } }
+   ```
+   - Slots: `top-left`, `top-right`, `shelf-left`, `shelf-center`, `shelf-right`. Add `?slots` to the URL to see them marked.
+   - Contact shadows are added automatically (`shadow: false` to skip).
+   - Animations: `sway`, `bob`, `spin`, `breathe`.
+   - Procedural pieces: write a factory in `src/accessories/` and register it in `ACCESSORY_TYPES`.

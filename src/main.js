@@ -30,6 +30,9 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.3;
 
 // ---------- camera: front-on, locked to the room's floor line ----------
+// The rooms are flat images, so the camera never orbits, pans or zooms: it
+// stays front-on at a fixed height. The only move is the intro dolly, straight
+// along its own axis, while the page fades in.
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
 const CAM = {
   height: 2.6, // eye height above the floor
@@ -96,7 +99,7 @@ const fill = new THREE.DirectionalLight('#ffe9e0', 0.25);
 fill.position.set(7, 3, 6);
 scene.add(fill);
 
-// Ambient and rim lights carry the channel colour (see LINEUP[ch].ambient / .rim).
+// Base rig. Each channel recolours and scales these (LINEUP[ch].lighting, see config.js).
 hemi.intensity = 0.6;
 const rim = new THREE.DirectionalLight('#ffffff', 2.4);
 rim.position.set(5, 7, -8);
@@ -106,6 +109,8 @@ scene.add(rim, rimLeft);
 
 // ---------- room + tuner ----------
 const accessories = createAccessories(stand);
+accessories.preload(); // every channel's pieces start loading now
+if (params.has('slots')) accessories.showSlots(true); // authoring aid: mark the accessory slots
 const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, accessories });
 room.apply(START_CHANNEL, { instant: true });
 if (params.get('bg')) studio.setBackdrop(startBg);
@@ -135,7 +140,7 @@ function aim(z) {
 // Points that must stay on screen: the antenna tips (with clear space above)
 // and the outer edges of the stand.
 const TOP_LIMIT = 0.82; // NDC: antenna tips stay below ~91% of the height
-const SIDE_LIMIT = 0.94;
+const SIDE_LIMIT = 0.92; // console legs keep a margin from the sides
 const keepInFrame = [
   ...tv.antennaTips.map((t) => t.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.08, 0))),
   ...[-1, 1].flatMap((sx) => [
@@ -199,6 +204,7 @@ const timer = new THREE.Timer();
 renderer.setAnimationLoop(() => {
   timer.update();
   crt.uniforms.uTime.value = timer.getElapsed();
+  accessories.tick(timer.getElapsed(), timer.getDelta());
   frame();
   renderer.render(scene, camera);
 });
