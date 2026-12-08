@@ -130,21 +130,7 @@ export const LINEUP = {
   9: plain('#b5c22c', '#dfe1bf', '#f1f5de', '#f2fab8'),
   10: plain('#1f2a44', '#c4c7d0', '#dee3f5', '#bfccf6'),
   11: plain('#ff8c61', '#f3d3c3', '#f5e2de', '#fac5b8'),
-  // Test channel from the earlier passes, kept for comparing the pipeline.
-  12: {
-    name: 'Cool Blue (test)',
-    card: '#3d6fb6',
-    backdrop: '#b9c9e2',
-    room: 'rooms/cool-blue.png',
-    lighting: {
-      ambient: { color: '#a9c2ff' },
-      key: { color: '#f7eee7' },
-      fill: { color: '#e6dceb' },
-      rim: { color: '#7fa6ff' },
-      reflections: { color: '#7fa6ff', strength: 0.45 },
-    },
-    accessories: [],
-  },
+  12: plain('#3d6fb6', '#c3cee0', '#dee6f5', '#b8cdfa'),
 };
 
 /** A channel's lighting with the defaults filled in. */
