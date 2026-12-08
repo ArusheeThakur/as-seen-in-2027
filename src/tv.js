@@ -381,6 +381,7 @@ export function createTV() {
     feet: footprints,
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
     channelDial: channelKnob, // knob + dial plate, used as the click/drag target
+    volumeDial: volumeKnob, // click target for the power switch
     channels: CHANNELS,
     // Materials by role, for per-channel finishes (see finish.js). Geometry never changes.
     materials: { body: cream, bezel, panelWood: wood, chrome, brushed, legs: brass, dials, pointers },

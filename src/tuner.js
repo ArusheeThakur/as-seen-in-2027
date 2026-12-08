@@ -8,7 +8,8 @@ function createClicker() {
   let ctx = null;
   let noise = null;
 
-  return function click() {
+  // `power`: the heavier clunk of the power switch instead of a detent.
+  return function click({ power = false } = {}) {
     ctx ??= new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
     if (!noise) {
@@ -19,7 +20,7 @@ function createClicker() {
     }
     const t = ctx.currentTime;
     const out = ctx.createGain();
-    out.gain.value = 0.55;
+    out.gain.value = power ? 0.7 : 0.55;
     out.connect(ctx.destination);
 
     // Sharp snap of the detent spring.
@@ -28,7 +29,7 @@ function createClicker() {
     snap.playbackRate.value = 0.9 + Math.random() * 0.2;
     const band = ctx.createBiquadFilter();
     band.type = 'bandpass';
-    band.frequency.value = 2600 + Math.random() * 600;
+    band.frequency.value = power ? 1500 + Math.random() * 200 : 2600 + Math.random() * 600;
     band.Q.value = 1.4;
     snap.connect(band).connect(out);
     snap.start(t);
@@ -36,8 +37,8 @@ function createClicker() {
     // Low knock of the knob body.
     const knock = ctx.createOscillator();
     knock.type = 'triangle';
-    knock.frequency.setValueAtTime(190, t);
-    knock.frequency.exponentialRampToValueAtTime(80, t + 0.05);
+    knock.frequency.setValueAtTime(power ? 130 : 190, t);
+    knock.frequency.exponentialRampToValueAtTime(power ? 50 : 80, t + 0.05);
     const kg = ctx.createGain();
     kg.gain.setValueAtTime(0.5, t);
     kg.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
@@ -64,12 +65,39 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTu
 
   broadcast.show(startChannel);
 
+  // ---------- power (click the volume knob) ----------
+  const powerKnob = tv.knobs.volume;
+  let powerTl = null;
+  function setPower(on) {
+    if (on === broadcast.powered) return;
+    click({ power: true });
+    gsap.fromTo(powerKnob.position, { z: 0.02 }, { z: -0.01, duration: 0.07, yoyo: true, repeat: 1, ease: 'power1.out' });
+    powerTl?.kill();
+    if (!on) {
+      // Off: squeeze to a white line, pull in to a dot, fade (0.7 s); then stop the film.
+      broadcast.setPower(false); // picture and sound stop with the switch
+      powerTl = gsap.timeline().to(crt.uniforms.uPower, { value: 0, duration: 0.7, ease: 'power2.in' });
+    } else {
+      // On: the same in reverse, with a short flicker of static as the picture arrives (0.65 s).
+      broadcast.setPower(true);
+      powerTl = gsap
+        .timeline()
+        .to(crt.uniforms.uPower, { value: 1, duration: 0.5, ease: 'power2.out' })
+        .fromTo(crt.uniforms.uStatic, { value: 0.55 }, { value: 0, duration: 0.3, ease: 'power2.out' }, 0.35);
+    }
+  }
+
   const channelAt = (s) => channels[((s % 12) + 12) % 12];
 
   function tuneTo(next) {
     if (next === channel) return;
     channel = next;
     click();
+    if (!broadcast.powered) {
+      broadcast.show(next); // the dial still turns while the set is off; nothing goes on air
+      onTune?.(next);
+      return;
+    }
 
     // Static burst: snow + RGB split rise fast, the new card is swapped in under
     // cover of the noise, then the picture settles.
@@ -102,6 +130,13 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTu
     return raycaster.intersectObject(tv.channelDial, true).length > 0;
   }
 
+  function hitsPower(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObject(tv.volumeDial, true).length > 0;
+  }
+
   function knobScreenCenter() {
     knob.getWorldPosition(center).project(camera);
     const r = canvas.getBoundingClientRect();
@@ -115,6 +150,12 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTu
     'pointerdown',
     (e) => {
       if (!controls.enabled && !drag) return; // still in the intro
+      if (!drag && hitsPower(e)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        setPower(!broadcast.powered);
+        return;
+      }
       if (!hitsKnob(e)) return;
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -136,7 +177,7 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTu
 
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) {
-      canvas.style.cursor = controls.enabled && hitsKnob(e) ? 'pointer' : '';
+      canvas.style.cursor = controls.enabled && (hitsKnob(e) || hitsPower(e)) ? 'pointer' : '';
       return;
     }
     if (e.pointerId !== drag.id) return;
@@ -183,6 +224,10 @@ export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTu
     get channel() {
       return channel;
     },
+    get power() {
+      return broadcast.powered;
+    },
+    setPower,
     next: () => snapTo(step + 1),
     prev: () => snapTo(step - 1),
   };

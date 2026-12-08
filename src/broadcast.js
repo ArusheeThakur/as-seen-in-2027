@@ -22,6 +22,7 @@ export function createBroadcast({ aspect = 4 / 3 } = {}) {
   let current = null; // channel on screen
   let unlocked = false;
   let volume = 0.8;
+  let powered = true; // the set is on when someone arrives
 
   // ---------- commercials ----------
   const films = new Map(); // channel -> { video, texture, aspect, failed }
@@ -94,11 +95,11 @@ export function createBroadcast({ aspect = 4 / 3 } = {}) {
   // ---------- public ----------
   function show(channel) {
     current = channel;
-    films.forEach((film, ch) => ch !== channel && film.video.pause()); // only the channel on air plays
+    films.forEach((film, ch) => (ch !== channel || !powered) && film.video.pause()); // only the channel on air plays
     const film = films.get(channel);
     if (film && !film.failed) {
       film.video.currentTime = 0; // each tune-in starts the spot from the top
-      play(film);
+      if (powered) play(film);
       crt?.uniforms.uPicture && (crt.uniforms.uPicture.value = film.texture);
       crt?.uniforms.uFit.value.copy(coverFit(film.aspect));
       crt && (crt.uniforms.uDecode.value = 1);
@@ -121,7 +122,13 @@ export function createBroadcast({ aspect = 4 / 3 } = {}) {
     if (unlocked) return;
     unlocked = true;
     const film = films.get(current);
-    if (film && !film.failed) play(film);
+    if (film && !film.failed && powered) play(film);
+  }
+
+  /** Power off pauses the picture and its sound; power on restarts the channel's spot from the top. */
+  function setPower(on) {
+    powered = on;
+    if (current !== null) show(current);
   }
 
   /** 0..1, for a volume control. */
@@ -136,6 +143,10 @@ export function createBroadcast({ aspect = 4 / 3 } = {}) {
     bind,
     unlock,
     setVolume,
+    setPower,
+    get powered() {
+      return powered;
+    },
     get film() {
       return films.get(current)?.video ?? null;
     },

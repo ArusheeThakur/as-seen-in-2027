@@ -2,7 +2,9 @@ import * as THREE from 'three';
 
 /**
  * CRT picture tube: barrel curve, scanlines, grain, vignette, plus a
- * static/RGB-split burst driven by `uStatic` (0 = clean picture, 1 = full snow).
+ * static/RGB-split burst driven by `uStatic` (0 = clean picture, 1 = full snow),
+ * and the power-off collapse driven by `uPower` (1 = on; down to 0 the picture
+ * squeezes to a bright horizontal line, then a dot, then black).
  */
 export function createCRTMaterial(picture, uvScale) {
   return new THREE.ShaderMaterial({
@@ -14,6 +16,7 @@ export function createCRTMaterial(picture, uvScale) {
       uFit: { value: new THREE.Vector4(1, 1, 0, 0) }, // picture uv scale (xy) + offset (zw): crops a 4:3 film to the tube
       uTime: { value: 0 },
       uStatic: { value: 0 },
+      uPower: { value: 1 },
       uCurve: { value: 0.09 },
       uScanlines: { value: 240 },
       uBrightness: { value: 1.05 },
@@ -32,6 +35,7 @@ export function createCRTMaterial(picture, uvScale) {
       uniform float uDecode;
       uniform float uTime;
       uniform float uStatic;
+      uniform float uPower;
       uniform float uCurve;
       uniform float uScanlines;
       uniform float uBrightness;
@@ -71,6 +75,15 @@ export function createCRTMaterial(picture, uvScale) {
         // Map the oversized glass back to the visible opening, then curve it.
         vec2 uv = (vUv - 0.5) * uUvScale + 0.5;
         uv = barrel(uv);
+
+        // Power: 1 -> 0.45 squeezes the picture vertically into a line, 0.45 -> 0.12
+        // pulls the line in to a dot, 0.12 -> 0 lets the dot fade out.
+        float squeeze = smoothstep(0.45, 1.0, uPower);
+        float shrink = smoothstep(0.12, 0.45, uPower);
+        float lit = smoothstep(0.0, 0.12, uPower);
+        vec2 tube = uv - 0.5;
+        vec2 size = vec2(mix(0.012, 1.0, shrink), mix(0.006, 1.0, squeeze * squeeze));
+        uv = 0.5 + tube / size;
 
         float t = floor(uTime * 30.0); // static refreshes at ~30 fps like a real tube
         float s = uStatic;
@@ -117,6 +130,13 @@ export function createCRTMaterial(picture, uvScale) {
         // Anything the curve pushed past the edge of the tube is black.
         vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
         col *= inside.x * inside.y;
+
+        // While collapsing, the beam burns white and glows around the line and dot.
+        float white = 1.0 - squeeze;
+        col = mix(col, vec3(1.5), white * inside.x * inside.y) * lit;
+        vec2 g = tube * vec2(1.4, 1.0) / max(size, vec2(0.02));
+        float glow = exp(-dot(g, g) * 0.5) * white * lit;
+        col += vec3(0.9, 0.95, 1.0) * glow * 0.35 * (1.0 - shrink * 0.6);
 
         gl_FragColor = vec4(max(col, 0.0) * uBrightness, 1.0);
         #include <colorspace_fragment>
