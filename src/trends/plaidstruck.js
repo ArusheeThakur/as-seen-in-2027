@@ -31,7 +31,8 @@ const RED_NAVY_TARTAN = [
 
 export const PLAIDSTRUCK = {
   name: 'Plaidstruck',
-  card: '#246D65', // shown only if there's no commercial (Part B adds it)
+  card: '#246D65', // shown only if the commercial can't play
+  commercial: { src: 'commercials/plaidstruck.mp4', aspect: 4 / 3 }, // made in commercials/ (Remotion)
   backdrop: '#e9d9b4',
   room: { image: 'rooms/plaidstruck.jpg', floorLine: 790 / 941, wallZ: -1.7 },
 

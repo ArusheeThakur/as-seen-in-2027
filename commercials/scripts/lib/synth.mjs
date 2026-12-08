@@ -116,3 +116,81 @@ export function writeWav(t, path, peakDb = -3) {
   writeFileSync(path, buf);
   return { peak, scale: k };
 }
+
+// ---------- Jazz-combo voices (Plaidstruck). Each wraps its tail around the end of
+// the track, so a note ringing past 10 s continues from 0 s and the loop is seamless.
+
+/** MIDI note number to Hz. */
+export const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+function put(t, i, x, p) {
+  const [gl, gr] = pan(p);
+  const k = ((i % t.n) + t.n) % t.n;
+  t.L[k] += x * gl;
+  t.R[k] += x * gr;
+}
+
+/** Plucked upright bass: a round fundamental with a quick thump and a short, woody decay. */
+export function pluck(t, at, { freq = 110, gain = 0.3, decay = 0.42, pan: p = 0 } = {}) {
+  const start = Math.round(at * RATE);
+  const len = Math.round(decay * 6 * RATE);
+  for (let i = 0; i < len; i++) {
+    const time = i / RATE;
+    const env = Math.min(1, time / 0.004) * Math.exp(-time / decay);
+    const bend = 1 + 0.012 * Math.exp(-time / 0.03); // the string settles into pitch
+    const ph = 2 * Math.PI * freq * bend * time;
+    const x = (Math.sin(ph) + 0.42 * Math.sin(2 * ph) * Math.exp(-time / 0.12) + 0.2 * Math.sin(3 * ph) * Math.exp(-time / 0.06)) * env * gain;
+    put(t, start + i, x, p);
+  }
+}
+
+/** Vibraphone: a struck bar (fundamental plus its 4x overtone) with a soft motor tremolo. */
+export function vibe(t, at, { freq = 523.3, gain = 0.12, decay = 1.1, pan: p = 0, tremolo = 5.6, depth = 0.3 } = {}) {
+  const start = Math.round(at * RATE);
+  const len = Math.round(decay * 5 * RATE);
+  for (let i = 0; i < len; i++) {
+    const time = i / RATE;
+    const env = Math.min(1, time / 0.002) * Math.exp(-time / decay);
+    const trem = 1 - depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * tremolo * time));
+    const x = (Math.sin(2 * Math.PI * freq * time) + 0.22 * Math.sin(2 * Math.PI * freq * 4 * time) * Math.exp(-time / 0.25) + 0.06 * Math.sin(2 * Math.PI * freq * 10 * time) * Math.exp(-time / 0.05)) * env * trem * gain;
+    put(t, start + i, x, p);
+  }
+}
+
+/** Noise through a state-variable band-pass, shaped by env(u) over dur. */
+function bandNoise(t, at, dur, { gain, pan: p = 0, centre, q = 0.8, seed = 3, env }) {
+  const rnd = seeded(seed);
+  const start = Math.round(at * RATE);
+  const len = Math.round(dur * RATE);
+  let lp = 0, bp = 0;
+  const fc = 2 * Math.sin((Math.PI * Math.min(centre, RATE / 6)) / RATE);
+  for (let i = 0; i < len; i++) {
+    const noise = rnd() * 2 - 1;
+    lp += fc * bp;
+    const hp = noise - lp - q * bp;
+    bp += fc * hp;
+    put(t, start + i, bp * env(i / len, i / RATE) * gain, p);
+  }
+}
+
+/** Brush swish on the snare: a soft, airy stroke that swells and fades. */
+export function brush(t, at, { dur = 0.28, gain = 0.1, pan: p = 0.15, seed = 5 } = {}) {
+  bandNoise(t, at, dur, { gain, pan: p, centre: 4200, q: 1.1, seed, env: (u) => Math.sin(Math.PI * Math.pow(u, 0.6)) ** 2 });
+}
+
+/** Light ride-cymbal tick: bright, very short. */
+export function tick(t, at, { gain = 0.05, pan: p = -0.25, seed = 9 } = {}) {
+  bandNoise(t, at, 0.16, { gain, pan: p, centre: 7600, q: 0.5, seed, env: (u, time) => Math.min(1, time / 0.001) * Math.exp(-time / 0.035) });
+}
+
+/** A crisp clasp click: two tiny transients, a few milliseconds apart, with a little metal ring. */
+export function click(t, at, { gain = 0.18, pan: p = 0, freq = 3100 } = {}) {
+  [0, 0.022].forEach((off, k) => {
+    bandNoise(t, at + off, 0.03, { gain: gain * (k ? 0.6 : 1), pan: p, centre: 5200, q: 0.4, seed: 31 + k, env: (u, time) => Math.exp(-time / 0.004) });
+    const start = Math.round((at + off) * RATE);
+    for (let i = 0; i < 0.08 * RATE; i++) {
+      const time = i / RATE;
+      put(t, start + i, Math.sin(2 * Math.PI * freq * time) * Math.exp(-time / 0.012) * gain * 0.35 * (k ? 0.6 : 1), p);
+    }
+  });
+}

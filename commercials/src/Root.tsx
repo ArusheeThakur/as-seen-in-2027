@@ -1,10 +1,12 @@
 import { Composition } from 'remotion';
 import { SPOT } from './lib/spot';
 import { Royalberry } from './royalberry/Royalberry';
+import { Plaidstruck } from './plaidstruck/Plaidstruck';
 
 // One composition per channel commercial. All share the SPOT format (see lib/spot.ts).
 export const Root = () => (
   <>
     <Composition id="Royalberry" component={Royalberry} {...SPOT} />
+    <Composition id="Plaidstruck" component={Plaidstruck} {...SPOT} />
   </>
 );

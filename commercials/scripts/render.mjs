@@ -17,7 +17,10 @@ const web = `${root}../public/commercials/${slug}.mp4`;
 execFileSync('node', ['scripts/soundtrack.mjs'], { cwd: root, stdio: 'inherit' });
 
 const serveUrl = await bundle({ entryPoint: `${root}src/index.ts` });
-const composition = await selectComposition({ serveUrl, id });
+// Chrome's headless shell can't start from a path with spaces in it; point
+// REMOTION_BROWSER_EXECUTABLE at a copy elsewhere if the project's path has any.
+const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE ?? null;
+const composition = await selectComposition({ serveUrl, id, browserExecutable });
 mkdirSync(`${root}renders`, { recursive: true });
 let last = -1;
 await renderMedia({
@@ -30,6 +33,7 @@ await renderMedia({
   audioCodec: 'aac',
   audioBitrate: '320k',
   outputLocation: master,
+  browserExecutable,
   onProgress: ({ progress }) => {
     const p = Math.floor(progress * 10);
     if (p !== last) console.log(`rendering ${id}: ${p * 10}%`), (last = p);

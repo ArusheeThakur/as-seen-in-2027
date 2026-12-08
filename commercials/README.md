@@ -12,6 +12,12 @@ npm run studio                 # preview and scrub in Remotion Studio
 npm run render -- Royalberry   # soundtrack, master and web version
 ```
 
+Remotion's headless Chrome crashes on start (`Target closed`, with `icu_util ... Check failed` in a
+`--log=verbose` run) if the project's path contains spaces. Copy
+`node_modules/.remotion/chrome-headless-shell/<version>/mac-arm64/chrome-headless-shell-mac-arm64/` to a path
+without spaces and set `REMOTION_BROWSER_EXECUTABLE` to the `chrome-headless-shell` inside it; `render` and
+`stills` both use it.
+
 `render` writes:
 - `renders/<name>-master.mp4`: 1440 × 1080 H.264 (CRF 16) with AAC 320k, the master.
 - `../public/commercials/<name>.mp4`: 1024 × 768 H.264 (CRF 25) with AAC 128k, fast-start. The site plays this one.
