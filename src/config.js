@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { ROYALBERRY } from './trends/royalberry.js';
 
 // Central knobs for the piece. Everything a channel changes lives in its LINEUP
@@ -61,6 +62,38 @@ export const DEFAULT_LIGHTING = {
 };
 
 /**
+ * The TV and console finish, per channel. Only materials change: geometry,
+ * screen and controls are untouched. This is the original cream-and-walnut
+ * set; a channel's `finish` overrides any part of it.
+ *   body          enamel: { color, roughness, clearcoat, clearcoatRoughness, sheen, sheenColor }
+ *   bezel         screen surround: { color, roughness }
+ *   metal         shorthand { color, roughness, clearcoat }: one metal for every
+ *                 metal part below (trim, brushed, legs, badge, consoleMetal)
+ *   trim          screen trim, knob caps and antenna rods/dome
+ *   brushed       dial rims, knob grips and antenna collar (a touch rougher)
+ *   legs          TV legs ({ emissive, glow } lift them out of the body's shade)
+ *   badge         "Channel 27" plate ({ color: null } = the original polished brass)
+ *   panelWood     control panel: { color (target tone, null = as textured), grain (0-1 strength) }
+ *   dial          dial printing: { face, ink }
+ *   pointer       knob pointer colour
+ *   console       console walnut: { color, grain }
+ *   consoleMetal  console handles and legs
+ */
+export const CLASSIC_FINISH = {
+  body: { color: '#efe2c6', roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.2, sheenColor: '#fff4dc' },
+  bezel: { color: '#2b221d', roughness: 0.42 },
+  trim: { color: '#d9d9d6', roughness: 0.16 },
+  brushed: { color: '#c4c3bf', roughness: 0.32 },
+  legs: { color: '#e2b35c', roughness: 0.2, clearcoat: 0.8, emissive: '#5a370c', glow: 0.45 },
+  badge: { color: null },
+  panelWood: { color: null, grain: 1 },
+  dial: { face: '#141110', ink: '#e8dcc2' },
+  pointer: '#efe2c6',
+  console: { color: null, grain: 1 },
+  consoleMetal: { color: '#e2b35c', roughness: 0.2, clearcoat: 0.8, emissive: '#5a370c', glow: 0.45 },
+};
+
+/**
  * Channel line-up. One entry per dial position:
  *   name         trend name
  *   card         placeholder colour card on the screen (until the commercials land)
@@ -68,6 +101,7 @@ export const DEFAULT_LIGHTING = {
  *   room         room image in /public, made to ROOM_FORMAT, or { image, floorLine, wallZ }
  *                (null = colour studio)
  *   lighting     overrides of DEFAULT_LIGHTING
+ *   finish       overrides of CLASSIC_FINISH (the TV and console colourway)
  *   accessories  this channel's own 3D pieces on the console and shelf
  *                (see src/accessories/index.js for the fields), e.g.
  *                { type: 'model', src: 'accessories/x.glb', slot: 'top-left',
@@ -119,6 +153,28 @@ export function lightingFor(ch) {
   const merged = {};
   Object.entries(DEFAULT_LIGHTING).forEach(([k, v]) => {
     merged[k] = typeof v === 'object' ? { ...v, ...l[k] } : (l[k] ?? v);
+  });
+  return merged;
+}
+
+const METAL_ROLES = ['trim', 'brushed', 'legs', 'badge', 'consoleMetal'];
+
+/** A channel's TV and console finish with the classic values filled in. */
+export function finishFor(ch) {
+  const f = LINEUP[ch].finish ?? {};
+  const merged = {};
+  Object.entries(CLASSIC_FINISH).forEach(([k, v]) => {
+    let fromMetal = {};
+    if (f.metal && METAL_ROLES.includes(k)) {
+      const { color, roughness = 0.3, clearcoat = 0.2 } = f.metal;
+      fromMetal = { color, roughness: k === 'brushed' ? roughness + 0.06 : roughness, clearcoat };
+      if (k === 'legs' || k === 'consoleMetal') {
+        // A warm lift so legs in the shade still read as metal.
+        fromMetal.emissive = `#${new THREE.Color(color).multiplyScalar(0.3).getHexString()}`;
+        fromMetal.glow = 0.3;
+      }
+    }
+    merged[k] = v !== null && typeof v === 'object' ? { ...v, ...fromMetal, ...f[k] } : (f[k] ?? v);
   });
   return merged;
 }

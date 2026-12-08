@@ -45,3 +45,15 @@ They share the materials in `accessories/lib/materials.js` (glass, brushed and p
    - Contact shadows are added automatically (`shadow: false` to skip).
    - Animations: `sway`, `bob`, `spin`, `breathe`.
    - Procedural pieces: write a factory in `src/accessories/` and register it in `ACCESSORY_TYPES`.
+4. **TV colourway.** Set `finish` to restyle the TV and console without touching their shape. Anything you leave out keeps the original cream-and-walnut finish (`CLASSIC_FINISH` in `src/config.js`), e.g.
+   ```js
+   finish: {
+     body: { color: '#572354', roughness: 0.24, clearcoat: 1 },   // enamel
+     bezel: { color: '#32182E' },
+     metal: { color: '#B89B62', roughness: 0.3 },                  // legs, antennas, knobs, trim, badge, console legs and handles
+     panelWood: { color: '#43241F', grain: 0.8 },                  // control panel; grain 1 = as made, 0 = flat
+     dial: { face: '#1c0f1a', ink: '#efe3c8' },
+     console: { color: '#3b1e14', grain: 0.75 },
+   }
+   ```
+   Finishes ease across under the static when the channel changes. Environment lighting stays under `lighting`.

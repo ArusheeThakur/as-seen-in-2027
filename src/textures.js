@@ -9,6 +9,25 @@ function canvas(w, h) {
   return [c, c.getContext('2d')];
 }
 
+/** Average colour of a canvas (linear), so finishes can retint a texture to a target tone. */
+function meanColor(c) {
+  const small = document.createElement('canvas');
+  small.width = small.height = 16;
+  const g = small.getContext('2d');
+  g.drawImage(c, 0, 0, 16, 16);
+  const d = g.getImageData(0, 0, 16, 16).data;
+  let r = 0;
+  let gg = 0;
+  let b = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    r += d[i];
+    gg += d[i + 1];
+    b += d[i + 2];
+  }
+  const n = d.length / 4;
+  return new THREE.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace);
+}
+
 function seeded(seed = 1) {
   let s = seed;
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
@@ -38,6 +57,7 @@ export function woodTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  tex.userData.mean = meanColor(c);
   return tex;
 }
 
@@ -68,20 +88,22 @@ export function grilleTextures() {
   return { alpha: color, bump: new THREE.CanvasTexture(b) };
 }
 
-/** Channel dial face: black ring with cream numerals and ticks. */
-export function dialTexture(labels) {
+/** Channel dial face: dark ring with light numerals and ticks (colours set by the TV finish). */
+export function dialTexture(labels, { face = '#141110', ink = '#e8dcc2' } = {}) {
   const [c, g] = canvas(512, 512);
   const cx = 256;
-  g.fillStyle = '#141110';
+  const inkColor = new THREE.Color(ink);
+  const [ir, ig, ib] = [inkColor.r, inkColor.g, inkColor.b].map((v) => Math.round(v * 255));
+  g.fillStyle = face;
   g.beginPath();
   g.arc(cx, cx, 254, 0, Math.PI * 2);
   g.fill();
-  g.strokeStyle = 'rgba(230, 220, 200, 0.35)';
+  g.strokeStyle = `rgba(${ir}, ${ig}, ${ib}, 0.35)`;
   g.lineWidth = 3;
   g.beginPath();
   g.arc(cx, cx, 246, 0, Math.PI * 2);
   g.stroke();
-  g.fillStyle = '#e8dcc2';
+  g.fillStyle = ink;
   // Lining (not old-style) numerals so every digit shares one height and baseline.
   g.font = "700 54px 'Futura', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif";
   g.textAlign = 'center';
@@ -142,13 +164,23 @@ export function noiseTexture(size = 256) {
   return tex;
 }
 
-/** Brushed brass nameplate with engraved script lettering. */
-export function nameplateTexture(text) {
+/**
+ * Brushed metal nameplate with engraved script lettering. With no metal colour
+ * it's the original polished brass; otherwise the plate is shaded from that colour.
+ */
+export function nameplateTexture(text, metal = null) {
   const [c, g] = canvas(1024, 128);
   const grad = g.createLinearGradient(0, 0, 0, 128);
-  grad.addColorStop(0, '#f6d58c');
-  grad.addColorStop(0.45, '#d9a94e');
-  grad.addColorStop(1, '#a87a2c');
+  const stops = metal
+    ? (() => {
+        const m = new THREE.Color(metal);
+        const hex = (col) => `#${col.getHexString()}`;
+        return [hex(m.clone().lerp(new THREE.Color('#ffffff'), 0.35)), hex(m), hex(m.clone().multiplyScalar(0.72))];
+      })()
+    : ['#f6d58c', '#d9a94e', '#a87a2c'];
+  grad.addColorStop(0, stops[0]);
+  grad.addColorStop(0.45, stops[1]);
+  grad.addColorStop(1, stops[2]);
   g.fillStyle = grad;
   g.fillRect(0, 0, 1024, 128);
   const rand = seeded(11);
@@ -164,7 +196,7 @@ export function nameplateTexture(text) {
   g.font = "italic 700 74px Georgia, 'Times New Roman', serif";
   g.fillStyle = 'rgba(255, 240, 200, 0.6)'; // engraving highlight
   g.fillText(text, 513, 68);
-  g.fillStyle = '#3b2608';
+  g.fillStyle = metal ? `#${new THREE.Color(metal).multiplyScalar(0.28).getHexString()}` : '#3b2608';
   g.fillText(text, 512, 66);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -236,6 +268,7 @@ export function walnutTextures() {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  map.userData.mean = meanColor(c);
   const roughness = new THREE.CanvasTexture(r);
   roughness.anisotropy = 8;
   return { map, roughness };

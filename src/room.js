@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { LINEUP, ROOM_FORMAT, asset, lightingFor } from './config.js';
+import { LINEUP, ROOM_FORMAT, asset, lightingFor, finishFor } from './config.js';
 import { setShadowStrength, shadowStrength } from './shadows.js';
 
 /**
  * Per-channel room: a full-screen room image behind the 3D set (crossfaded
  * under cover of the static), the studio colour, the lighting rig, contact
- * shadow strength, reflection tint and the channel's accessories.
+ * shadow strength, reflection tint, the TV and console finish and the
+ * channel's accessories.
  */
-export function createRoom({ scene, renderer, studio, lights, accessories }) {
+export function createRoom({ scene, renderer, studio, lights, accessories, finishes }) {
   // ---------- tinted environment reflections ----------
   // The studio reflection environment with its light panels and walls pulled
   // toward the channel's reflection colour, so glossy cream, walnut and metals
@@ -248,6 +249,9 @@ export function createRoom({ scene, renderer, studio, lights, accessories }) {
     const shadows = { k: shadowStrength() };
     to(shadows, { k: l.shadows, onUpdate: () => setShadowStrength(shadows.k) });
     if (instant) setShadowStrength(l.shadows);
+
+    // The TV and console colourway.
+    finishes.apply(finishFor(ch), { toColor, to, instant });
 
     // Reflections and accessories swap under cover of the static burst.
     scene.environment = envFor(ch);

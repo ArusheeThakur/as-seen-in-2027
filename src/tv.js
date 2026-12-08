@@ -165,6 +165,7 @@ export function createTV() {
     roughness: 0.28,
     envMapIntensity: 1.6,
   });
+  plateFace.userData.text = 'Channel 27';
   const plateEdge = new THREE.MeshStandardMaterial({ color: PALETTE.brass, metalness: 1, roughness: 0.22 });
   const nameplate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.115, 0.02), [
     plateEdge,
@@ -250,15 +251,17 @@ export function createTV() {
   const knobGeo = new THREE.LatheGeometry(knobProfile, 64);
   const knurlGeo = new THREE.BoxGeometry(0.012, 0.07, 0.012);
 
+  const dials = []; // dial faces, re-printed in each finish's colours
+  const pointers = [];
   function makeKnob(y, labels, index) {
     const g = new THREE.Group();
     g.position.set(panelX, y, panelFront);
 
+    const dialFace = new THREE.MeshStandardMaterial({ map: dialTexture(labels), roughness: 0.35 });
+    dialFace.userData.labels = labels;
+    dials.push(dialFace);
     const plate = shadowed(
-      new THREE.Mesh(
-        new THREE.CylinderGeometry(0.31, 0.31, 0.02, 64),
-        [brushed, new THREE.MeshStandardMaterial({ map: dialTexture(labels), roughness: 0.35 }), brushed],
-      ),
+      new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.02, 64), [brushed, dialFace, brushed]),
     );
     plate.rotation.x = Math.PI / 2;
     plate.rotation.y = Math.PI / 2;
@@ -281,6 +284,7 @@ export function createTV() {
     }
     // Cream pointer line on the cap plus a notch on the skirt, both aimed at the selected number.
     const pointerMat = new THREE.MeshStandardMaterial({ color: PALETTE.cream, roughness: 0.4 });
+    pointers.push(pointerMat);
     const pointer = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.012), pointerMat);
     pointer.position.set(0, 0.06, 0.2);
     knob.add(pointer);
@@ -398,6 +402,8 @@ export function createTV() {
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
     channelDial: channelKnob, // knob + dial plate, used as the click/drag target
     channels: CHANNELS,
+    // Materials by role, for per-channel finishes (see finish.js). Geometry never changes.
+    materials: { body: cream, bezel, panelWood: wood, chrome, brushed, legs: brass, badgeFace: plateFace, badgeEdge: plateEdge, dials, pointers },
     /** Rotation that points the channel knob at channel `ch` (1..12). */
     channelAngle: (ch) => detentAngle(CHANNELS.indexOf(ch), CHANNELS.length),
     dimensions: { ...BODY, legHeight: LEG_H, screen: SCREEN },

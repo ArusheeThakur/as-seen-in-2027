@@ -126,5 +126,7 @@ export function createStand() {
       'shelf-right': new THREE.Vector3(midW / 2 - 0.95, LEG_H + SLAB, 0.2),
     },
     shelfHeight: BODY_H - 2 * SLAB,
+    // Materials by role, for per-channel finishes (see finish.js).
+    materials: { wood, drawerWood, metal: brass },
   };
 }

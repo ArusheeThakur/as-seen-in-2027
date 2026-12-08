@@ -12,12 +12,23 @@ export const ROYALBERRY = {
   room: { image: 'rooms/royalberry.png', floorLine: 789 / 941, wallZ: -1.7 },
 
   lighting: {
-    ambient: { color: '#c79ab8', intensity: 0.85 }, // plum bounce off the panelling
-    key: { color: '#ffd8b4', intensity: 0.95 }, // warm sun from the upper left, like the window
-    fill: { color: '#e0a2b8', intensity: 1 },
-    rim: { color: '#e0567a', intensity: 0.75 }, // berry edge light
+    ambient: { color: '#c9a3b8', intensity: 0.85 }, // soft plum bounce off the panelling, not a purple wash
+    key: { color: '#ffd8b4', intensity: 1 }, // warm sun from the upper left, like the window
+    fill: { color: '#e0a8bb', intensity: 1 },
+    rim: { color: '#ffb07c', intensity: 1.05 }, // warm sconce light from behind: edges the plum TV off the wall
     shadows: 1.15, // a darker, cosier room than the studio
-    reflections: { color: '#b0477e', strength: 0.4 }, // berry in the glass and metal
+    reflections: { color: '#b0477e', strength: 0.4 }, // berry in the enamel, glass and metal
+  },
+
+  // TV and console colourway (see CLASSIC_FINISH in config.js for every field).
+  finish: {
+    body: { color: '#572354', roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.25, sheenColor: '#c27bb3' }, // lacquered plum enamel
+    bezel: { color: '#32182E', roughness: 0.38 }, // near-black aubergine
+    metal: { color: '#B89B62', roughness: 0.3, clearcoat: 0.15 }, // aged antique brass, softly brushed
+    panelWood: { color: '#43241F', grain: 0.8 }, // darker walnut, subtler grain
+    dial: { face: '#1c0f1a', ink: '#efe3c8' }, // warm ivory numerals
+    pointer: '#efe3c8',
+    console: { color: '#3b1e14', grain: 0.75 }, // deep walnut, a step darker than the floor
   },
 
   accessories: [

@@ -11,6 +11,7 @@ import { createTV } from './tv.js';
 import { createStand } from './stand.js';
 import { createRoom } from './room.js';
 import { createAccessories } from './accessories/index.js';
+import { createFinishes } from './finish.js';
 
 const canvas = document.getElementById('stage');
 
@@ -114,7 +115,8 @@ scene.add(rim, rimLeft);
 const accessories = createAccessories(stand);
 accessories.preload(); // every channel's pieces start loading now
 if (params.has('slots')) accessories.showSlots(true); // authoring aid: mark the accessory slots
-const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, accessories });
+const finishes = createFinishes({ tv, stand });
+const room = createRoom({ scene, renderer, studio, lights: { hemi, key, softbox, fill, rims: [rim, rimLeft] }, accessories, finishes });
 room.apply(START_CHANNEL, { instant: true });
 if (params.get('bg')) studio.setBackdrop(startBg);
 const tuner = createTuner({
