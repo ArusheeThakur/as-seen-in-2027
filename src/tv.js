@@ -4,9 +4,19 @@ import { PALETTE } from './config.js';
 import { woodTexture, grilleTextures, dialTexture, noiseTexture } from './textures.js';
 
 // Overall proportions (world units ≈ feet; this is a deliberately oversized set).
-const BODY = { w: 3.6, h: 2.5, d: 2.4, r: 0.44 };
-const LEG_H = 0.3;
-const SCREEN = { w: 2.32, h: 1.78, x: -0.36, y: 0.02, bulge: 0.17, n: 4.2 };
+const BODY = { w: 4.5, h: 3.1, d: 2.5, r: 0.4 };
+const LEG_H = 0.5;
+// Front-face layout: everything sits inside the flat area with an even cream margin.
+const MARGIN = 0.15;
+const FLAT = { x: BODY.w / 2 - BODY.r - MARGIN, y: BODY.h / 2 - BODY.r - MARGIN }; // usable half-extents
+const BEZEL = 0.13; // bezel border width around the glass
+const TRIM = BEZEL + 0.05; // chrome ring offset from the glass edge
+const PANEL = { w: 0.6, gap: 0.1 };
+const SCREEN_H = 2 * (FLAT.y - TRIM);
+const SCREEN_W = 2 * FLAT.x - PANEL.w - PANEL.gap - 2 * TRIM;
+const SCREEN = { w: SCREEN_W, h: SCREEN_H, x: -FLAT.x + TRIM + SCREEN_W / 2, y: 0, bulge: 0.17, n: 4.2 };
+// The glass is cut a little larger than the bezel opening so its edge tucks under it.
+const TUCK = 0.06;
 
 /** Point on a superellipse (rounded-rect CRT outline) at angle t. */
 function squirclePoint(t, w, h, n) {
@@ -67,6 +77,7 @@ export function createTV() {
   });
   const bezel = new THREE.MeshPhysicalMaterial({
     color: PALETTE.bezel,
+    side: THREE.DoubleSide,
     roughness: 0.42,
     clearcoat: 0.4,
     clearcoatRoughness: 0.3,
@@ -79,7 +90,17 @@ export function createTV() {
   });
   const chrome = new THREE.MeshStandardMaterial({ color: PALETTE.chrome, metalness: 1, roughness: 0.16 });
   const brushed = new THREE.MeshStandardMaterial({ color: '#c4c3bf', metalness: 1, roughness: 0.32 });
-  const brass = new THREE.MeshStandardMaterial({ color: PALETTE.brass, metalness: 1, roughness: 0.26 });
+  const brass = new THREE.MeshPhysicalMaterial({
+    color: PALETTE.brass,
+    metalness: 0.8,
+    roughness: 0.2,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 2.2,
+    // The legs sit in the body's shade, so a touch of warm glow keeps them reading as polished brass.
+    emissive: '#5a370c',
+    emissiveIntensity: 0.45,
+  });
 
   const shadowed = (m) => {
     m.castShadow = true;
@@ -95,7 +116,7 @@ export function createTV() {
 
   // ---------- screen surround: deep dark tunnel + chrome trim ----------
   const frameDepth = 0.24;
-  const outer = new THREE.Shape(squircleShape(SCREEN.w + 0.32, SCREEN.h + 0.32, SCREEN.n));
+  const outer = new THREE.Shape(squircleShape(SCREEN.w + 2 * BEZEL, SCREEN.h + 2 * BEZEL, SCREEN.n));
   outer.holes.push(new THREE.Path(squircleShape(SCREEN.w, SCREEN.h, SCREEN.n, 96, true)));
   const frameGeo = new THREE.ExtrudeGeometry(outer, {
     depth: frameDepth,
@@ -110,7 +131,7 @@ export function createTV() {
   frame.position.set(SCREEN.x, SCREEN.y, front - 0.08);
   tv.add(frame);
 
-  const trimPts = squircleShape(SCREEN.w + 0.42, SCREEN.h + 0.42, SCREEN.n, 160).map(
+  const trimPts = squircleShape(SCREEN.w + 2 * TRIM, SCREEN.h + 2 * TRIM, SCREEN.n, 160).map(
     (v) => new THREE.Vector3(v.x, v.y, 0),
   );
   const trim = shadowed(
@@ -128,16 +149,27 @@ export function createTV() {
     clearcoatRoughness: 0.04,
     emissive: '#0b100e',
   });
-  const screen = new THREE.Mesh(screenGeometry(SCREEN), screenMaterial);
+  const screen = new THREE.Mesh(
+    screenGeometry({ ...SCREEN, w: SCREEN.w + 2 * TUCK, h: SCREEN.h + 2 * TUCK }),
+    screenMaterial,
+  );
   screen.name = 'screen';
   screen.receiveShadow = true;
-  screen.position.set(SCREEN.x, SCREEN.y, front - 0.06);
+  screen.position.set(SCREEN.x, SCREEN.y, front - 0.07);
   tv.add(screen);
 
+  // Black backing inside the tube so nothing behind the glass can show through.
+  const backing = new THREE.Mesh(
+    new THREE.ShapeGeometry(new THREE.Shape(squircleShape(SCREEN.w + 2 * BEZEL, SCREEN.h + 2 * BEZEL, SCREEN.n))),
+    new THREE.MeshBasicMaterial({ color: '#050505' }),
+  );
+  backing.position.set(SCREEN.x, SCREEN.y, front - 0.075);
+  tv.add(backing);
+
   // ---------- right-hand control panel ----------
-  const panelW = 0.66;
-  const panelH = 2.02;
-  const panelX = 1.32;
+  const panelW = PANEL.w;
+  const panelH = 2 * FLAT.y;
+  const panelX = FLAT.x - PANEL.w / 2;
   const panel = shadowed(
     new THREE.Mesh(new RoundedBoxGeometry(panelW, panelH, 0.12, 4, 0.04), wood),
   );
@@ -176,6 +208,7 @@ export function createTV() {
 
     const knob = new THREE.Group();
     knob.position.z = 0.02;
+    knob.scale.set(0.62, 0.62, 0.8);
     const cap = shadowed(new THREE.Mesh(knobGeo, chrome));
     cap.rotation.x = Math.PI / 2;
     knob.add(cap);
@@ -197,16 +230,16 @@ export function createTV() {
     return g;
   }
 
-  const channelKnob = makeKnob(0.58, ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'], -0.6);
-  const volumeKnob = makeKnob(0.0, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0.9);
+  const channelKnob = makeKnob(0.62, ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'], -0.6);
+  const volumeKnob = makeKnob(0.02, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 0.9);
 
   // Speaker grille: slotted face with a dark cavity behind it.
   const { alpha, bump } = grilleTextures();
   const grille = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.5, 0.56),
+    new THREE.PlaneGeometry(0.46, 0.64),
     new THREE.MeshStandardMaterial({ map: alpha, transparent: true, bumpMap: bump, bumpScale: 2, roughness: 0.6 }),
   );
-  grille.position.set(panelX, -0.6, panelFront + 0.002);
+  grille.position.set(panelX, -0.62, panelFront + 0.002);
   grille.receiveShadow = true;
   tv.add(grille);
 
@@ -250,9 +283,12 @@ export function createTV() {
   tv.add(antennaBase);
 
   // ---------- short brass legs ----------
-  const legGeo = new THREE.CylinderGeometry(0.055, 0.03, LEG_H + 0.08, 24);
-  const footGeo = new THREE.CylinderGeometry(0.036, 0.04, 0.03, 24);
-  const plateGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.025, 32);
+  const SPLAY = 0.12;
+  const LEG_LEN = LEG_H / Math.cos(SPLAY); // long enough that the foot rests on the floor
+  const legGeo = new THREE.CylinderGeometry(0.085, 0.05, LEG_LEN, 32);
+  const footGeo = new THREE.CylinderGeometry(0.058, 0.064, 0.04, 32);
+  const plateGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.03, 40);
+  const feet = [];
   const bottom = -BODY.h / 2;
   [
     [-1, -1],
@@ -261,27 +297,34 @@ export function createTV() {
     [1, 1],
   ].forEach(([sx, sz]) => {
     const leg = new THREE.Group();
-    leg.position.set(sx * (BODY.w / 2 - 0.5), bottom + 0.02, sz * (BODY.d / 2 - 0.45));
+    leg.position.set(sx * (BODY.w / 2 - 0.62), bottom + 0.02, sz * (BODY.d / 2 - 0.5));
     const mount = shadowed(new THREE.Mesh(plateGeo, brass));
     leg.add(mount);
     const shaft = new THREE.Group();
-    shaft.rotation.set(sz * 0.14, 0, -sx * 0.14);
+    shaft.rotation.set(sz * SPLAY, 0, -sx * SPLAY);
     const s = shadowed(new THREE.Mesh(legGeo, brass));
-    s.position.y = -(LEG_H + 0.08) / 2;
+    s.position.y = -LEG_LEN / 2;
     shaft.add(s);
     const foot = shadowed(new THREE.Mesh(footGeo, brass));
-    foot.position.y = -(LEG_H + 0.08);
+    foot.position.y = -LEG_LEN;
     shaft.add(foot);
     leg.add(shaft);
     tv.add(leg);
+    feet.push(foot);
   });
 
   // Sit the whole set on the floor (y = 0).
   tv.position.y = BODY.h / 2 + LEG_H;
+  tv.updateMatrixWorld(true);
+  const footprints = feet.map((f) => {
+    const p = f.getWorldPosition(new THREE.Vector3());
+    return { x: p.x, z: p.z };
+  });
 
   return {
     group: tv,
     screen,
+    feet: footprints,
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
     dimensions: { ...BODY, legHeight: LEG_H, screen: SCREEN },
   };

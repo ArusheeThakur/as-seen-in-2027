@@ -15,8 +15,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.9;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.VSMShadowMap;
+// No shadow map: grounding comes from soft contact shadows only (see studio.js).
 
 const scene = new THREE.Scene();
 
@@ -27,8 +26,8 @@ scene.environmentIntensity = 0.3;
 
 // ---------- camera ----------
 const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
-const target = new THREE.Vector3(0.1, 2.05, 0);
-const heroPosition = new THREE.Vector3(-4.2, 3.0, 11.2);
+const target = new THREE.Vector3(0.1, 2.5, 0);
+const heroPosition = new THREE.Vector3(-4.8, 3.5, 13.2);
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.copy(target);
@@ -47,6 +46,7 @@ const startBg = params.get('bg') ? `#${params.get('bg').replace('#', '')}` : BAC
 const studio = createStudio(scene, startBg);
 const tv = createTV();
 scene.add(tv.group);
+studio.addContactShadows(tv.feet, { w: tv.dimensions.w, d: tv.dimensions.d });
 
 // ---------- lighting: softbox key, fill, rim ----------
 RectAreaLightUniformsLib.init();
@@ -58,18 +58,6 @@ scene.add(hemi);
 const key = new THREE.DirectionalLight('#fff3e4', 3.2);
 key.position.set(-6, 9, 7);
 key.target.position.set(0, 1, 0);
-key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = -6;
-key.shadow.camera.right = 6;
-key.shadow.camera.top = 6;
-key.shadow.camera.bottom = -4;
-key.shadow.camera.near = 2;
-key.shadow.camera.far = 30;
-key.shadow.radius = 8;
-key.shadow.blurSamples = 24;
-key.shadow.bias = -0.002;
-key.shadow.normalBias = 0.05;
 scene.add(key, key.target);
 
 const softbox = new THREE.RectAreaLight('#fff1e2', 4.5, 5, 3.5);

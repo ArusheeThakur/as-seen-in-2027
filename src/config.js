@@ -7,7 +7,7 @@ export const PALETTE = {
   cream: '#efe2c6',
   bezel: '#2b221d',
   wood: '#6b3f26',
-  brass: '#c9a14a',
+  brass: '#e2b35c',
   chrome: '#d9d9d6',
 };
 

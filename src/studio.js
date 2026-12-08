@@ -62,20 +62,24 @@ export function createStudio(scene, color) {
   cyc.receiveShadow = true;
   group.add(cyc);
 
-  // Soft contact shadow to ground the TV where the shadow map is too blurry.
-  const contact = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.6, 3.4),
-    new THREE.MeshBasicMaterial({
-      map: contactShadowTexture(),
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    }),
-  );
-  contact.rotation.x = -Math.PI / 2;
-  contact.position.y = 0.003;
-  contact.renderOrder = 1;
-  group.add(contact);
+  // Soft contact shadows (no shadow map): a faint pool under the whole set,
+  // with darker spots where each foot meets the floor.
+  const shadowTex = contactShadowTexture();
+  function blob(x, z, w, d, opacity, y) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    m.renderOrder = 1;
+    group.add(m);
+    return m;
+  }
+  function addContactShadows(feet, footprint) {
+    blob(0, 0, footprint.w * 1.25, footprint.d * 1.45, 0.32, 0.002);
+    feet.forEach((f) => blob(f.x, f.z, 0.55, 0.55, 0.75, 0.003));
+  }
 
   scene.add(group);
 
@@ -92,5 +96,5 @@ export function createStudio(scene, color) {
   }
   setBackdrop(color);
 
-  return { group, setBackdrop, material };
+  return { group, setBackdrop, material, addContactShadows };
 }
