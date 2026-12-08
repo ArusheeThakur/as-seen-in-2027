@@ -3,7 +3,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import gsap from 'gsap';
-import { BACKDROP } from './config.js';
+import { LINEUP } from './config.js';
+import { createBroadcast } from './broadcast.js';
+import { createCRTMaterial } from './crt.js';
+import { createTuner } from './tuner.js';
 import { createStudio } from './studio.js';
 import { createTV } from './tv.js';
 
@@ -42,11 +45,18 @@ controls.maxAzimuthAngle = 0.9;
 
 // ---------- studio + TV ----------
 const params = new URLSearchParams(location.search);
-const startBg = params.get('bg') ? `#${params.get('bg').replace('#', '')}` : BACKDROP;
+const START_CHANNEL = 2;
+const startBg = params.get('bg') ? `#${params.get('bg').replace('#', '')}` : LINEUP[START_CHANNEL].backdrop;
 const studio = createStudio(scene, startBg);
 const tv = createTV();
 scene.add(tv.group);
 studio.addContactShadows(tv.feet, { w: tv.dimensions.w, d: tv.dimensions.d });
+
+// ---------- broadcast on the CRT ----------
+const broadcast = createBroadcast();
+const crt = createCRTMaterial(broadcast.texture, tv.screenUvScale);
+tv.screen.material = crt;
+const tuner = createTuner({ canvas, camera, controls, tv, crt, broadcast, studio, startChannel: START_CHANNEL });
 
 // ---------- lighting: softbox key, fill, rim ----------
 RectAreaLightUniformsLib.init();
@@ -96,15 +106,18 @@ gsap
   .to(camera.position, { x: heroPosition.x, y: heroPosition.y, z: heroPosition.z, duration: 2.6 }, 0)
   .fromTo(
     tv.knobs.channel.rotation,
-    { z: tv.channelAngle(2) + Math.PI * 2 }, // one full clockwise turn through every channel
-    { z: tv.channelAngle(2), duration: 2.2, ease: 'power2.out' },
+    { z: tv.channelAngle(START_CHANNEL) + Math.PI * 2 }, // one full clockwise turn through every channel
+    { z: tv.channelAngle(START_CHANNEL), duration: 2.2, ease: 'power2.out' },
     0.6,
   );
 
+const timer = new THREE.Timer();
 renderer.setAnimationLoop(() => {
+  timer.update();
+  crt.uniforms.uTime.value = timer.getElapsed();
   controls.update();
   renderer.render(scene, camera);
 });
 
 // Handy handles for later stages and for trying backdrop colours in the console.
-window.studio = { scene, camera, renderer, tv, setBackdrop: studio.setBackdrop };
+window.studio = { scene, camera, renderer, tv, crt, tuner, setBackdrop: studio.setBackdrop };

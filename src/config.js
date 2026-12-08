@@ -1,4 +1,5 @@
-// Central knobs for the piece. Change BACKDROP to recolour the whole studio.
+// Central knobs for the piece. Each channel sets its own backdrop (see LINEUP);
+// BACKDROP is the neutral studio colour.
 // You can also try colours live: add ?bg=c8d6c1 to the URL, or call
 // window.studio.setBackdrop('#c8d6c1') from the console.
 export const BACKDROP = '#d9b8ad';
@@ -13,3 +14,20 @@ export const PALETTE = {
 
 // Resolve a file in /public so it works under the GitHub Pages subpath.
 export const asset = (path) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+
+// Stage 2 placeholder line-up: one plain colour card per VHF channel, and the
+// studio colour the backdrop fades to while that channel is on.
+export const LINEUP = {
+  2: { card: '#e4572e', backdrop: '#ecc3b4' },
+  3: { card: '#f2a541', backdrop: '#efd9b6' },
+  4: { card: '#3f8f6b', backdrop: '#c6d9cc' },
+  5: { card: '#2b59c3', backdrop: '#c5cde4' },
+  6: { card: '#9b5de5', backdrop: '#dacde9' },
+  7: { card: '#f15bb5', backdrop: '#efc8dc' },
+  8: { card: '#00a6a6', backdrop: '#c0dcd9' },
+  9: { card: '#7a3e2b', backdrop: '#d9c2b6' },
+  10: { card: '#b5c22c', backdrop: '#dfe1bf' },
+  11: { card: '#1f2a44', backdrop: '#c4c7d0' },
+  12: { card: '#ff8c61', backdrop: '#f3d3c3' },
+  13: { card: '#6c4675', backdrop: '#d6c5d7' },
+};

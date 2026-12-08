@@ -83,18 +83,18 @@ export function dialTexture(labels) {
   g.stroke();
   g.fillStyle = '#e8dcc2';
   // Lining (not old-style) numerals so every digit shares one height and baseline.
-  g.font = "700 60px 'Futura', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif";
+  g.font = "700 54px 'Futura', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif";
   g.textAlign = 'center';
   g.textBaseline = 'alphabetic';
   labels.forEach((label, i) => {
     // Equal steps, clockwise from 12 o'clock; label i sits exactly on detent i.
     const a = (i / labels.length) * Math.PI * 2 - Math.PI / 2;
-    const x = cx + Math.cos(a) * 180;
-    const y = cx + Math.sin(a) * 180;
+    const x = cx + Math.cos(a) * 192;
+    const y = cx + Math.sin(a) * 192;
     // Centre on the glyphs' real ink box, and squeeze two-digit numbers to the same width.
     const m = g.measureText(label);
     const inkH = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-    const maxW = 58;
+    const maxW = 54;
     g.save();
     g.translate(x, y + inkH / 2 - m.actualBoundingBoxDescent);
     if (m.width > maxW) g.scale(maxW / m.width, 1);
@@ -102,9 +102,9 @@ export function dialTexture(labels) {
     g.restore();
     // Detent tick directly outside each number.
     g.save();
-    g.translate(cx + Math.cos(a) * 232, cx + Math.sin(a) * 232);
+    g.translate(cx + Math.cos(a) * 238, cx + Math.sin(a) * 238);
     g.rotate(a);
-    g.fillRect(-8, -2, 16, 4);
+    g.fillRect(-6, -2, 12, 4);
     g.restore();
   });
   const tex = new THREE.CanvasTexture(c);

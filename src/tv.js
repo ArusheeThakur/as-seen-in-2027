@@ -169,6 +169,27 @@ export function createTV() {
   screen.position.set(SCREEN.x, SCREEN.y, front + 0.005); // corners clear the body face, centre stays behind the bezel lip
   tv.add(screen);
 
+  // Glass: same curved shape just in front of the picture. Additive black means it only
+  // contributes reflections, kept soft and dim so they never wash out the broadcast.
+  const glass = new THREE.Mesh(
+    screen.geometry,
+    new THREE.MeshPhysicalMaterial({
+      color: '#000000',
+      roughness: 0.32,
+      metalness: 0,
+      specularIntensity: 0.6,
+      envMapIntensity: 0.35,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  glass.name = 'screen-glass';
+  glass.position.copy(screen.position);
+  glass.position.z += 0.004;
+  glass.renderOrder = 2;
+  tv.add(glass);
+
   // Black backing inside the tube so nothing behind the glass can show through.
   const backing = new THREE.Mesh(
     new THREE.ShapeGeometry(new THREE.Shape(squircleShape(SCREEN.w + 2 * BEZEL, SCREEN.h + 2 * BEZEL, SCREEN.n))),
@@ -219,7 +240,7 @@ export function createTV() {
 
     const knob = new THREE.Group();
     knob.position.z = 0.02;
-    knob.scale.set(0.62, 0.62, 0.8);
+    knob.scale.set(0.99, 0.99, 0.9); // ~60% larger cap; numerals sit outside its radius
     const cap = shadowed(new THREE.Mesh(knobGeo, chrome));
     cap.rotation.x = Math.PI / 2;
     knob.add(cap);
@@ -340,8 +361,12 @@ export function createTV() {
   return {
     group: tv,
     screen,
+    glass,
+    // The glass is cut larger than the bezel opening; this maps picture UVs to the visible part.
+    screenUvScale: new THREE.Vector2((SCREEN.w + 2 * TUCK) / SCREEN.w, (SCREEN.h + 2 * TUCK) / SCREEN.h),
     feet: footprints,
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
+    channelDial: channelKnob, // knob + dial plate, used as the click/drag target
     channels: CHANNELS,
     /** Rotation that points the channel knob at channel `ch` (e.g. 2..13). */
     channelAngle: (ch) => detentAngle(CHANNELS.indexOf(ch), CHANNELS.length),

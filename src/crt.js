@@ -1,0 +1,117 @@
+import * as THREE from 'three';
+
+/**
+ * CRT picture tube: barrel curve, scanlines, grain, vignette, plus a
+ * static/RGB-split burst driven by `uStatic` (0 = clean picture, 1 = full snow).
+ */
+export function createCRTMaterial(picture, uvScale) {
+  return new THREE.ShaderMaterial({
+    toneMapped: false,
+    uniforms: {
+      uPicture: { value: picture },
+      uUvScale: { value: uvScale },
+      uTime: { value: 0 },
+      uStatic: { value: 0 },
+      uCurve: { value: 0.09 },
+      uScanlines: { value: 240 },
+      uBrightness: { value: 1.05 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uPicture;
+      uniform vec2 uUvScale;
+      uniform float uTime;
+      uniform float uStatic;
+      uniform float uCurve;
+      uniform float uScanlines;
+      uniform float uBrightness;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      // Gentle barrel distortion: the picture bows out toward the edges.
+      vec2 barrel(vec2 uv) {
+        vec2 c = uv * 2.0 - 1.0;
+        c *= 1.0 + uCurve * dot(c, c) * 0.5;
+        return c * 0.5 + 0.5;
+      }
+
+      vec3 picture(vec2 uv) {
+        return texture2D(uPicture, uv).rgb;
+      }
+
+      vec3 snow(vec2 uv, float t) {
+        vec2 cell = floor(uv * vec2(360.0, 270.0));
+        return vec3(
+          hash(cell + t * 13.1),
+          hash(cell + t * 17.7 + 3.1),
+          hash(cell + t * 11.3 + 7.9)
+        );
+      }
+
+      void main() {
+        // Map the oversized glass back to the visible opening, then curve it.
+        vec2 uv = (vUv - 0.5) * uUvScale + 0.5;
+        uv = barrel(uv);
+
+        float t = floor(uTime * 30.0); // static refreshes at ~30 fps like a real tube
+        float s = uStatic;
+
+        // Horizontal tearing while tuning.
+        float line = floor(uv.y * 120.0);
+        uv.x += (hash(vec2(line, t)) - 0.5) * 0.06 * s * s;
+        uv.y += (hash(vec2(t, 1.7)) - 0.5) * 0.02 * s;
+
+        // RGB split: always a hair, wide during the burst.
+        float split = 0.0012 + 0.025 * s;
+        vec3 col;
+        col.r = picture(uv + vec2(split, 0.0)).r;
+        col.g = picture(uv).g;
+        col.b = picture(uv - vec2(split, 0.0)).b;
+
+        // Static snow, itself RGB-split so it fringes.
+        vec3 n = snow(uv + vec2(split * 2.0, 0.0), t);
+        vec3 nn = vec3(n.r, snow(uv, t).g, snow(uv - vec2(split * 2.0, 0.0), t).b);
+        float grey = dot(nn, vec3(0.333));
+        vec3 staticCol = mix(vec3(grey), nn, 0.35);
+        col = mix(col, staticCol, smoothstep(0.0, 1.0, s) * 0.92);
+
+        // Rolling bright bar during the burst.
+        float bar = smoothstep(0.0, 0.08, abs(fract(uv.y - uTime * 1.7) - 0.5));
+        col *= mix(1.0, 0.75 + 0.25 * bar, s);
+
+        // Scanlines.
+        // Fade them out when they get finer than ~2 screen pixels, so they never moiré.
+        float lines = uv.y * uScanlines;
+        float lineAA = 1.0 - smoothstep(0.25, 0.5, fwidth(lines));
+        float scan = 1.0 - 0.14 * lineAA * (0.5 - 0.5 * cos(lines * 6.28318));
+        col *= scan;
+
+        // Fine grain.
+        col += (hash(vUv * 900.0 + fract(uTime * 7.0) * 50.0) - 0.5) * 0.045;
+
+        // Slight vignette.
+        vec2 v = uv * (1.0 - uv);
+        float vig = pow(clamp(v.x * v.y * 16.0, 0.0, 1.0), 0.22);
+        col *= vig;
+
+        // Anything the curve pushed past the edge of the tube is black.
+        vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+        col *= inside.x * inside.y;
+
+        gl_FragColor = vec4(max(col, 0.0) * uBrightness, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
