@@ -24,6 +24,7 @@ Everything a channel changes lives in its `LINEUP` entry in `src/config.js`.
    - The middle of the frame is left clear for the TV and console.
 
    Images are cover-fit and never stretched. The room crossfades in under the static.
+   If an image's floor line differs, use `room: { image, floorLine, wallZ }`. `floorLine` is where its wall meets its floor (a fraction from the top). `wallZ` is how far back its wall stands. The image is slid and zoomed only as much as needed to line up, and the camera never moves (see Royalberry).
 2. **Lighting.** Set `lighting` with any of `ambient`, `key`, `fill` and `rim` (each `{ color, intensity }`), plus `shadows` and `reflections`. Intensities multiply the base rig, so 1 means unchanged. Anything you leave out uses `DEFAULT_LIGHTING`.
 3. **Accessories.** List the trend's own pieces in `accessories`, e.g.
    ```js

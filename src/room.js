@@ -35,7 +35,7 @@ export function createRoom({ scene, renderer, studio, lights, accessories }) {
 
   // ---------- full-screen room image ----------
   // Two layers (from -> to) so one room can crossfade into the next. Each layer
-  // is cover-fit using its own image's aspect, so nothing is ever stretched.
+  // is fitted to its own image (see fitFor), so nothing is ever stretched.
   const FLOOR_V = 1 - ROOM_FORMAT.floorLine; // floor line in image uv (bottom = 0)
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   blank.needsUpdate = true;
@@ -97,21 +97,11 @@ export function createRoom({ scene, renderer, studio, lights, accessories }) {
     if (o.name === 'backdrop') o.renderOrder = -2;
   });
 
-  /** Cover-fit for an image on the current screen: uv scale and offset. */
-  let screenAspect = 1;
-  function fitFor(imageAspect, out) {
-    if (screenAspect > imageAspect) {
-      // Wider than the image: crop top/bottom, sliding the crop so the floor
-      // line stays at its natural height instead of drifting down the screen.
-      const k = imageAspect / screenAspect;
-      const o = THREE.MathUtils.clamp(FLOOR_V - FLOOR_V * k, 0, 1 - k);
-      return out.set(1, k, 0, o);
-    }
-    const k = screenAspect / imageAspect; // taller: crop the sides evenly
-    return out.set(k, 1, 0.5 - k / 2, 0);
-  }
+  /** A channel's room as { image, floorLine, wallZ } (a bare path uses ROOM_FORMAT). */
+  const roomSpec = (room) =>
+    !room ? null : typeof room === 'string' ? { ...ROOM_FORMAT, image: room } : { ...ROOM_FORMAT, ...room };
 
-  /** NDC y of the rooms' floor line on the current screen (the camera aims the 3D floor at it). */
+  /** NDC y of the format floor line on the current screen (the camera pins the 3D floor at wallZ to it). */
   function floorLineNdc(aspect) {
     if (aspect <= ROOM_FORMAT.aspect) return 2 * FLOOR_V - 1;
     const k = ROOM_FORMAT.aspect / aspect;
@@ -119,15 +109,36 @@ export function createRoom({ scene, renderer, studio, lights, accessories }) {
     return 2 * ((FLOOR_V - o) / k) - 1;
   }
 
+  /**
+   * Fit one room image to the screen: cover (never stretched), then slide it
+   * vertically, zooming in only as much as needed, so the image's own floor
+   * line lands where the 3D floor is at the room's wallZ. The camera and set
+   * never move; rooms just say where their wall meets their floor.
+   */
+  let screenAspect = 1;
+  let wallNdc = () => 2 * FLOOR_V - 1; // set by main.js from the resting camera
+  function fitFor(tex, spec, out) {
+    const imageAspect = tex?.image ? tex.image.width / tex.image.height : ROOM_FORMAT.aspect;
+    let kx = 1;
+    let ky = 1;
+    if (screenAspect > imageAspect) ky = imageAspect / screenAspect; // crop top/bottom
+    else kx = screenAspect / imageAspect; // crop the sides
+    if (!spec) return out.set(kx, ky, 0.5 - kx / 2, 0);
+    const vImg = 1 - spec.floorLine; // image floor line, from the bottom
+    const vScr = THREE.MathUtils.clamp((wallNdc(spec.wallZ) + 1) / 2, 0.01, 0.99); // where it must land
+    const fit = Math.min(ky, vImg / vScr, (1 - vImg) / (1 - vScr));
+    kx *= fit / ky;
+    return out.set(kx, fit, 0.5 - kx / 2, vImg - vScr * fit);
+  }
+
   const images = {};
   const loader = new THREE.TextureLoader();
-  const aspectOf = (tex) => (tex?.image ? tex.image.width / tex.image.height : ROOM_FORMAT.aspect);
   function imageFor(path) {
     if (!images[path]) {
       images[path] = loader.load(asset(path), (tex) => {
-        const a = aspectOf(tex);
+        const a = tex.image.width / tex.image.height;
         if (Math.abs(a / ROOM_FORMAT.aspect - 1) > 0.02) {
-          console.warn(`Room ${path} is ${a.toFixed(3)}:1; rooms should be ${ROOM_FORMAT.aspect.toFixed(3)}:1 (ROOM_FORMAT) to line up with the set.`);
+          console.warn(`Room ${path} is ${a.toFixed(3)}:1; rooms should be ${ROOM_FORMAT.aspect.toFixed(3)}:1 (ROOM_FORMAT).`);
         }
         refit();
       });
@@ -137,29 +148,44 @@ export function createRoom({ scene, renderer, studio, lights, accessories }) {
     return images[path];
   }
   // Preload every room so the crossfade never waits on the network.
-  Object.values(LINEUP).forEach((c) => c.room && imageFor(c.room));
+  Object.values(LINEUP).forEach((c) => c.room && imageFor(roomSpec(c.room).image));
 
+  // What each layer shows (the uniforms hold the textures).
+  const layers = { A: null, B: null };
   function refit() {
-    fitFor(aspectOf(uniforms.uMapA.value === blank ? null : uniforms.uMapA.value), uniforms.uFitA.value);
-    fitFor(aspectOf(uniforms.uMapB.value === blank ? null : uniforms.uMapB.value), uniforms.uFitB.value);
+    fitFor(layers.A && images[layers.A.image], layers.A, uniforms.uFitA.value);
+    fitFor(layers.B && images[layers.B.image], layers.B, uniforms.uFitB.value);
   }
 
-  function setAspect(aspect) {
+  /** Called on resize with the screen aspect and NDC y of the floor at a given depth (resting camera). */
+  function setAspect(aspect, ndcOfFloorAt) {
     screenAspect = aspect;
+    if (ndcOfFloorAt) {
+      // Measure every room's wall depth now, while the camera is at rest.
+      const at = new Map();
+      Object.values(LINEUP).forEach((c) => {
+        const spec = roomSpec(c.room);
+        if (spec && !at.has(spec.wallZ)) at.set(spec.wallZ, ndcOfFloorAt(spec.wallZ));
+      });
+      wallNdc = (z) => at.get(z);
+    }
     refit();
   }
 
   let fade = null;
-  /** Crossfade to a room image (or to none), timed to sit under the static burst. */
-  function showRoom(path, instant) {
+  /** Crossfade to a room (or to none), timed to sit under the static burst. */
+  function showRoom(room, instant) {
     fade?.kill();
     // Whatever is mostly on screen right now becomes the "from" layer.
     if (uniforms.uMix.value >= 0.5) {
       uniforms.uMapA.value = uniforms.uMapB.value;
       uniforms.uAlphaA.value = uniforms.uAlphaB.value;
+      layers.A = layers.B;
     }
-    uniforms.uMapB.value = path ? imageFor(path) : blank;
-    uniforms.uAlphaB.value = path ? 1 : 0;
+    const spec = roomSpec(room);
+    layers.B = spec;
+    uniforms.uMapB.value = spec ? imageFor(spec.image) : blank;
+    uniforms.uAlphaB.value = spec ? 1 : 0;
     refit();
     uniforms.uMix.value = 0;
     backdrop.visible = uniforms.uAlphaA.value > 0 || uniforms.uAlphaB.value > 0;

@@ -24,10 +24,19 @@ export const asset = (path) => `${import.meta.env.BASE_URL}${path.replace(/^\//,
  *     width, from ~22% down to the floor line, plus floor space in front of it
  * Images are cover-fit (never stretched). On very wide screens the crop keeps
  * the floor line where it is; on tall screens the sides are cropped.
+ *
+ * A room that doesn't match exactly can say so in its LINEUP entry:
+ *   room: { image, floorLine, wallZ }
+ *   floorLine  where its wall meets its floor (fraction from the top)
+ *   wallZ      how far back its wall stands in the scene (the console's back
+ *              is at -1.15; the default -4 leaves generous floor behind the set)
+ * The image is then slid, and zoomed in only as much as needed, so its floor
+ * line lands at that depth. The camera and set never move between rooms.
  */
 export const ROOM_FORMAT = {
   aspect: 16 / 9,
   floorLine: 745 / 941,
+  wallZ: -4,
 };
 
 /**
@@ -54,7 +63,8 @@ export const DEFAULT_LIGHTING = {
  *   name         trend name
  *   card         placeholder colour card on the screen (until the commercials land)
  *   backdrop     studio colour, seen when there's no room image
- *   room         room image in /public, made to ROOM_FORMAT (null = colour studio)
+ *   room         room image in /public, made to ROOM_FORMAT, or { image, floorLine, wallZ }
+ *                (null = colour studio)
  *   lighting     overrides of DEFAULT_LIGHTING
  *   accessories  this channel's own 3D pieces on the console and shelf
  *                (see src/accessories/index.js for the fields), e.g.
@@ -73,18 +83,20 @@ const plain = (card, backdrop, ambient, rim) => ({
 });
 
 export const LINEUP = {
-  // Test channel: checks the room image, lighting and alignment pipeline.
+  // Royal purple and cherry red: a plum-panelled sitting room, warm sconce
+  // light and late sun from a window on the left.
   1: {
-    name: 'Cool Blue (test)',
-    card: '#3d6fb6',
-    backdrop: '#b9c9e2',
-    room: 'rooms/cool-blue.png',
+    name: 'Royalberry',
+    card: '#5b2a86',
+    backdrop: '#4a1f3d',
+    room: { image: 'rooms/royalberry.png', floorLine: 789 / 941, wallZ: -1.7 },
     lighting: {
-      ambient: { color: '#a9c2ff' },
-      key: { color: '#f7eee7' },
-      fill: { color: '#e6dceb' },
-      rim: { color: '#7fa6ff' },
-      reflections: { color: '#7fa6ff', strength: 0.45 },
+      ambient: { color: '#c79ab8', intensity: 0.85 }, // plum bounce off the panelling
+      key: { color: '#ffd8b4', intensity: 0.95 }, // warm sun from the upper left, like the window
+      fill: { color: '#e0a2b8', intensity: 1 },
+      rim: { color: '#e0567a', intensity: 0.75 }, // berry edge light
+      shadows: 1.15, // a darker, cosier room than the studio
+      reflections: { color: '#b0477e', strength: 0.4 }, // berry in the glass and metal
     },
     accessories: [],
   },
@@ -98,7 +110,21 @@ export const LINEUP = {
   9: plain('#b5c22c', '#dfe1bf', '#f1f5de', '#f2fab8'),
   10: plain('#1f2a44', '#c4c7d0', '#dee3f5', '#bfccf6'),
   11: plain('#ff8c61', '#f3d3c3', '#f5e2de', '#fac5b8'),
-  12: plain('#6c4675', '#d6c5d7', '#efdef4', '#e8c5f2'),
+  // Test channel from the earlier passes, kept for comparing the pipeline.
+  12: {
+    name: 'Cool Blue (test)',
+    card: '#3d6fb6',
+    backdrop: '#b9c9e2',
+    room: 'rooms/cool-blue.png',
+    lighting: {
+      ambient: { color: '#a9c2ff' },
+      key: { color: '#f7eee7' },
+      fill: { color: '#e6dceb' },
+      rim: { color: '#7fa6ff' },
+      reflections: { color: '#7fa6ff', strength: 0.45 },
+    },
+    accessories: [],
+  },
 };
 
 /** A channel's lighting with the defaults filled in. */

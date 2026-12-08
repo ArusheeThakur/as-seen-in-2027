@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import gsap from 'gsap';
-import { LINEUP } from './config.js';
+import { LINEUP, ROOM_FORMAT } from './config.js';
 import { createBroadcast } from './broadcast.js';
 import { createCRTMaterial } from './crt.js';
 import { createTuner } from './tuner.js';
@@ -38,7 +38,7 @@ const CAM = {
   height: 2.6, // eye height above the floor
   distance: 14.5, // resting distance from the TV
   fov: 30,
-  floorLineZ: -4, // the 3D floor line (where the cyc starts to curve up) pinned to the image's
+  floorLineZ: ROOM_FORMAT.wallZ, // the 3D floor line (where the cyc starts to curve up) pinned to the image's
 };
 const cam = { rest: CAM.distance, k: 1 }; // k > 1 during the intro dolly
 // Interaction gate: false during the intro and while the knob is being dragged.
@@ -180,8 +180,10 @@ function resize() {
   camera.aspect = w / h;
   camera.fov = CAM.fov;
   camera.updateProjectionMatrix();
-  room.setAspect(camera.aspect);
   cam.rest = restDistance(); // step back just enough to keep antennas and stand in frame
+  aim(cam.rest);
+  // Each room image is fitted so its wall meets its floor where the 3D floor is at the room's wallZ.
+  room.setAspect(camera.aspect, (z) => probe.set(0, 0, z).project(camera).y);
   frame();
 }
 window.addEventListener('resize', resize);
