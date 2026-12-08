@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { PALETTE } from './config.js';
-import { dialTexture, nameplateTexture } from './textures.js';
+import { dialTexture } from './textures.js';
 
 /**
  * Lets a wood material's grain be toned down: grain 1 = the texture as made,
@@ -37,7 +36,7 @@ function tintFor(mat, target) {
 /**
  * Per-channel TV and console finishes (see CLASSIC_FINISH in config.js).
  * Colours and surface values ease across under the static; printed textures
- * (dial faces, the badge) are re-made in the new colours and cached.
+ * (the dial faces) are re-made in the new colours and cached.
  */
 export function createFinishes({ tv, stand }) {
   const t = tv.materials;
@@ -71,7 +70,6 @@ export function createFinishes({ tv, stand }) {
     metal(t.brushed, f.brushed);
     metal(t.legs, f.legs);
     metal(s.metal, f.consoleMetal);
-    toColor(t.badgeEdge.color, f.badge.color ?? PALETTE.brass);
     t.pointers.forEach((m) => toColor(m.color, f.pointer));
 
     toColor(t.panelWood.color, tintFor(t.panelWood, f.panelWood.color));
@@ -84,7 +82,6 @@ export function createFinishes({ tv, stand }) {
 
     // Printed parts swap mid-transition, while the static is at its height.
     const printed = () => {
-      t.badgeFace.map = cached(`badge:${f.badge.color}`, () => nameplateTexture(t.badgeFace.userData.text, f.badge.color));
       t.dials.forEach((m) => {
         const labels = m.userData.labels;
         m.map = cached(`dial:${labels.join(',')}:${f.dial.face}:${f.dial.ink}`, () => dialTexture(labels, f.dial));

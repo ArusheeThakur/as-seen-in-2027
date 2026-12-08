@@ -68,11 +68,10 @@ export const DEFAULT_LIGHTING = {
  *   body          enamel: { color, roughness, clearcoat, clearcoatRoughness, sheen, sheenColor }
  *   bezel         screen surround: { color, roughness, clearcoat, clearcoatRoughness }
  *   metal         shorthand { color, roughness, clearcoat }: one metal for every
- *                 metal part below (trim, brushed, legs, badge, consoleMetal)
+ *                 metal part below (trim, brushed, legs, consoleMetal)
  *   trim          screen trim, knob caps and antenna rods/dome
  *   brushed       dial rims, knob grips and antenna collar (a touch rougher)
  *   legs          TV legs ({ emissive, glow } lift them out of the body's shade)
- *   badge         "Channel 27" plate ({ color: null } = the original polished brass)
  *   panelWood     control panel: { color (target tone, null = as textured), grain (0-1 strength) }
  *   dial          dial printing: { face, ink }
  *   pointer       knob pointer colour
@@ -85,7 +84,6 @@ export const CLASSIC_FINISH = {
   trim: { color: '#d9d9d6', roughness: 0.16 },
   brushed: { color: '#c4c3bf', roughness: 0.32 },
   legs: { color: '#e2b35c', roughness: 0.2, clearcoat: 0.8, emissive: '#5a370c', glow: 0.45 },
-  badge: { color: null },
   panelWood: { color: null, grain: 1 },
   dial: { face: '#141110', ink: '#e8dcc2' },
   pointer: '#efe2c6',
@@ -157,7 +155,7 @@ export function lightingFor(ch) {
   return merged;
 }
 
-const METAL_ROLES = ['trim', 'brushed', 'legs', 'badge', 'consoleMetal'];
+const METAL_ROLES = ['trim', 'brushed', 'legs', 'consoleMetal'];
 
 /** A channel's TV and console finish with the classic values filled in. */
 export function finishFor(ch) {

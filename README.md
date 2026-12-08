@@ -50,7 +50,7 @@ They share the materials in `accessories/lib/materials.js` (glass, brushed and p
    finish: {
      body: { color: '#572354', roughness: 0.24, clearcoat: 1 },   // enamel
      bezel: { color: '#32182E' },
-     metal: { color: '#B89B62', roughness: 0.3 },                  // legs, antennas, knobs, trim, badge, console legs and handles
+     metal: { color: '#B89B62', roughness: 0.3 },                  // legs, antennas, knobs, trim, console legs and handles
      panelWood: { color: '#43241F', grain: 0.8 },                  // control panel; grain 1 = as made, 0 = flat
      dial: { face: '#1c0f1a', ink: '#efe3c8' },
      console: { color: '#3b1e14', grain: 0.75 },

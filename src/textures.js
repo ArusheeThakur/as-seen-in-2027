@@ -165,46 +165,6 @@ export function noiseTexture(size = 256) {
 }
 
 /**
- * Brushed metal nameplate with engraved script lettering. With no metal colour
- * it's the original polished brass; otherwise the plate is shaded from that colour.
- */
-export function nameplateTexture(text, metal = null) {
-  const [c, g] = canvas(1024, 128);
-  const grad = g.createLinearGradient(0, 0, 0, 128);
-  const stops = metal
-    ? (() => {
-        const m = new THREE.Color(metal);
-        const hex = (col) => `#${col.getHexString()}`;
-        return [hex(m.clone().lerp(new THREE.Color('#ffffff'), 0.35)), hex(m), hex(m.clone().multiplyScalar(0.72))];
-      })()
-    : ['#f6d58c', '#d9a94e', '#a87a2c'];
-  grad.addColorStop(0, stops[0]);
-  grad.addColorStop(0.45, stops[1]);
-  grad.addColorStop(1, stops[2]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 1024, 128);
-  const rand = seeded(11);
-  for (let i = 0; i < 400; i++) {
-    g.fillStyle = `rgba(255,255,255,${rand() * 0.06})`;
-    g.fillRect(0, rand() * 128, 1024, 1);
-  }
-  g.strokeStyle = 'rgba(80, 50, 10, 0.55)';
-  g.lineWidth = 4;
-  g.strokeRect(10, 10, 1004, 108);
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = "italic 700 74px Georgia, 'Times New Roman', serif";
-  g.fillStyle = 'rgba(255, 240, 200, 0.6)'; // engraving highlight
-  g.fillText(text, 513, 68);
-  g.fillStyle = metal ? `#${new THREE.Color(metal).multiplyScalar(0.28).getHexString()}` : '#3b2608';
-  g.fillText(text, 512, 66);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-/**
  * Rich walnut veneer with grain running along U (for long horizontal panels):
  * deep chocolate base, amber figure, dark pore streaks, plus a matching
  * roughness map (open pores are rougher than the oiled surface).

@@ -6,7 +6,7 @@ import { LightSweep } from '../lib/LightSweep';
 import { Reveal } from '../lib/Reveal';
 import { IVORY, serif, sans } from '../lib/fonts';
 
-// Royalberry — Eau de 2027. "Two colours. Zero restraint."
+// Royalberry — Eau de 2027. "Subtlety is out of season."
 // 0–2 s material tease · 2–5 s colour choreography · 5–7.2 s hero · 7.2–10 s end card, looping back to frame 0.
 
 const A = {
@@ -184,10 +184,10 @@ export const Royalberry = () => {
           </Reveal>
           <div style={{ height: 1.5, width: 170 * tween(f, [s(7.75), s(8.45)], [0, 1], ease.out), background: 'linear-gradient(90deg, #c9a45e, rgba(201,164,94,0))', margin: '30px 0 30px 2px' }} />
           <Reveal frame={f} start={s(7.9)} duration={s(0.8)} tracking={[0.06, 0.015]} style={{ fontSize: 50, fontStyle: 'italic', lineHeight: 1.22 }}>
-            Two colours.
+            Subtlety is
           </Reveal>
           <Reveal frame={f} start={s(8.15)} duration={s(0.8)} tracking={[0.06, 0.015]} style={{ fontSize: 50, fontStyle: 'italic', lineHeight: 1.22 }}>
-            Zero restraint.
+            out of season.
           </Reveal>
           <Reveal frame={f} start={s(8.45)} duration={s(0.6)} tracking={[0.55, 0.42]} rise={6} style={{ fontFamily: sans, fontSize: 17, marginTop: 34, color: 'rgba(243,232,210,0.72)' }}>
             EAU DE 2027
