@@ -21,9 +21,9 @@ const SCREEN = { w: SCREEN_W, h: SCREEN_H, x: -FLAT.x + TRIM + SCREEN_W / 2, y: 
 // The glass is cut a little larger than the bezel opening so its edge tucks under it.
 const TUCK = 0.06;
 
-// VHF channels 2-13, printed clockwise from the top of the dial in equal 30° steps.
+// Channels 1-12, printed clockwise from the top of the dial in equal 30° steps.
 // Later stages map each commercial to one of these.
-export const CHANNELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+export const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const VOLUME_STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Knob rotation (radians, about the dial's axis) that points at position i of n. */
@@ -395,7 +395,7 @@ export function createTV() {
     knobs: { channel: channelKnob.userData.knob, volume: volumeKnob.userData.knob },
     channelDial: channelKnob, // knob + dial plate, used as the click/drag target
     channels: CHANNELS,
-    /** Rotation that points the channel knob at channel `ch` (e.g. 2..13). */
+    /** Rotation that points the channel knob at channel `ch` (1..12). */
     channelAngle: (ch) => detentAngle(CHANNELS.indexOf(ch), CHANNELS.length),
     dimensions: { ...BODY, legHeight: LEG_H, screen: SCREEN },
   };

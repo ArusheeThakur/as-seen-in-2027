@@ -42,7 +42,7 @@ const controls = { enabled: false };
 
 // ---------- studio + TV ----------
 const params = new URLSearchParams(location.search);
-const START_CHANNEL = 2;
+const START_CHANNEL = 1;
 const startBg = params.get('bg') ? `#${params.get('bg').replace('#', '')}` : LINEUP[START_CHANNEL].backdrop;
 const studio = createStudio(scene, startBg);
 const stand = createStand();

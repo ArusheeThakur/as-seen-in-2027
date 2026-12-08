@@ -52,7 +52,7 @@ function createClicker() {
  * Every detent clicks, bursts static on the screen and swaps the card, then
  * calls onTune(channel) so the room can follow.
  */
-export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTune, startChannel = 2 }) {
+export function createTuner({ canvas, camera, controls, tv, crt, broadcast, onTune, startChannel = 1 }) {
   const channels = tv.channels;
   const knob = tv.knobs.channel;
   const click = createClicker();
